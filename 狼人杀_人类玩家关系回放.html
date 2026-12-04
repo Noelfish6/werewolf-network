@@ -235,6 +235,27 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
   .comparison-chart .analysis-axis, .comparison-day-axis { font-size: 15px; }
 }
 
+#comparison-dyads-title { scroll-margin-top: 14px; }
+.dyad-table { min-width: 650px; }
+.dyad-table .comparison-game { background: var(--surface); }
+.dyad-table th.comparison-day { background: transparent; white-space: nowrap; }
+.dyad-table tbody + tbody tr:first-child > * { border-top: 2px solid var(--line); }
+.dyad-toggle:after { content: "＋"; margin-left: 6px; }
+.dyad-toggle[aria-expanded="true"]:after { content: "−"; }
+.dyad-detail-row td { background: var(--surface); }
+.dyad-pair-list { margin: 0; padding: 0; list-style: none; }
+.dyad-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 14px;
+  padding: 6px 4px;
+}
+.dyad-pair + .dyad-pair { border-top: 1px solid var(--line); }
+.dyad-kind { min-width: 94px; }
+.dyad-evidence time { margin-left: 6px; font-size: 11px; color: var(--muted); }
+#return-dyads { margin-left: auto; }
+
 </style>
 </head>
 <body>
@@ -278,7 +299,7 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
    <div class="graph-footer"><span id="focus-summary">点击玩家聚焦，点击连线查看原话</span><button id="clear-focus" class="text-button" hidden>显示所有玩家</button><span class="graph-hint">滚轮缩放 · 拖动平移</span></div>
   </section>
   <aside class="inspector" aria-label="发言与关系证据">
-   <div class="inspector-heading"><h2 id="inspector-title" tabindex="-1">当前发言</h2><button id="clear-edge" class="icon-button" aria-label="返回当前发言" hidden><svg class="icon"><use href="#i-close"/></svg></button></div>
+   <div class="inspector-heading"><h2 id="inspector-title" tabindex="-1">当前发言</h2><button id="return-dyads" class="text-button" hidden>返回双向立场</button><button id="clear-edge" class="icon-button" aria-label="返回当前发言" hidden><svg class="icon"><use href="#i-close"/></svg></button></div>
    <div id="inspector-content" class="inspector-content"></div>
   </aside>
  </div>
@@ -330,7 +351,10 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
  <section id="comparison-view" aria-labelledby="comparison-title" hidden>
   <header class="analysis-heading">
    <div><h2 id="comparison-title" tabindex="-1">跨局比较</h2><p class="comparison-context">四局人类对局 · 按对局内的白天序号对齐</p></div>
-   <button type="button" id="comparison-show-table" class="analysis-button">查看逐日人数和分母</button>
+   <div class="analysis-controls">
+    <button type="button" id="comparison-show-table" class="analysis-button">查看逐日人数和分母</button>
+    <button type="button" id="comparison-show-dyads" class="analysis-button">查看双向立场组合</button>
+   </div>
   </header>
   <ul id="comparison-legend" class="comparison-legend" aria-label="对局图例"></ul>
   <div id="comparison-charts"></div>
@@ -338,6 +362,11 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
    <h3 id="comparison-table-title" tabindex="-1">逐日人数和分母</h3>
    <p class="analysis-note">在场人数取自每日快照。点击白天可打开该局的分析明细。</p>
    <div id="comparison-table"></div>
+  </section>
+  <section class="comparison-detail" aria-labelledby="comparison-dyads-title">
+   <h3 id="comparison-dyads-title" tabindex="-1">双向立场组合</h3>
+   <p class="analysis-note">使用每日快照。双方都有可分析的方向且都明确表态时，每对玩家只计一次。展开白天即可查看双方原话。</p>
+   <div id="comparison-dyads" class="analysis-table-scroll"></div>
   </section>
   <details class="analysis-method">
    <summary>比较口径</summary>
@@ -893,11 +922,36 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
     };
   }
 
+  function summarizeDyads(snapshot, seatById) {
+    const key = (source, target) => source + '|' + target;
+    const observable = new Set(snapshot.pairs.map(({source, target}) => key(source, target)));
+    const edges = new Map(snapshot.edges.map(edge => [key(edge.source, edge.target), edge]));
+    const counts = {support: 0, suspect: 0, mixed: 0};
+    const pairs = [];
+    let opportunityCount = 0;
+
+    for (const {source, target} of snapshot.pairs) {
+      // The lower seat identifies the unordered pair while each edge retains its direction.
+      if (seatById.get(source) >= seatById.get(target) || !observable.has(key(target, source))) continue;
+      opportunityCount++;
+      const forward = edges.get(key(source, target));
+      const reverse = edges.get(key(target, source));
+      if (!forward || !reverse) continue;
+      const kind = forward.layer === reverse.layer ? forward.layer : 'mixed';
+      counts[kind]++;
+      pairs.push({kind, forward, reverse});
+    }
+    pairs.sort((a, b) => seatById.get(a.forward.source) - seatById.get(b.forward.source) ||
+      seatById.get(a.forward.target) - seatById.get(b.forward.target));
+    return {opportunityCount, counts: opportunityCount ? counts : null, pairs};
+  }
+
   function summarizeGame({game_id, title, data}) {
     const frames = engine.buildFrames(data);
     const snapshots = structure.buildStructure(data, frames);
     const byDay = new Map(snapshots.map(snapshot => [snapshot.day, snapshot]));
     const ballots = voting.buildBallots(data, frames);
+    const seatById = new Map(data.players.map(player => [player.player_id, Number(player.seat)]));
     return {
       id: game_id,
       title,
@@ -923,6 +977,7 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
           support: density(day.support),
           suspect: density(day.suspect),
           overlap: summarizeOverlap(day, byDay.get(day.day - 1)),
+          dyads: summarizeDyads(day, seatById),
           ballots: dayBallots,
           voteRates: {sheriff: summarizeVotes(dayBallots, 'sheriff'), exile: summarizeVotes(dayBallots, 'exile')}
         };
@@ -1441,6 +1496,7 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
       ['放逐票匹配率', day => day.voteRates.exile], ['选警票匹配率', day => day.voteRates.sheriff]
     ]}
   ];
+  const dyadLabels = {support: '互相支持', suspect: '互相怀疑', mixed: '双向立场相反'};
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -1591,10 +1647,102 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
     document.querySelector('#comparison-table').replaceChildren(table);
   }
 
-  function create({games, onDay}) {
+  function renderDyadPairs(game, day, players, onEvidence) {
+    const list = el('ul', 'dyad-pair-list');
+    const kinds = {support: '支持', suspect: '怀疑'};
+    const name = id => {
+      const player = players.get(id);
+      return player.seat + '号 ' + player.display_name;
+    };
+    for (const {kind, forward, reverse} of day.dyads.pairs) {
+      const item = el('li', 'dyad-pair');
+      item.append(el('strong', 'dyad-kind', dyadLabels[kind]));
+      for (const edge of [forward, reverse]) {
+        const label = name(edge.source) + ' ' + kinds[edge.layer] + ' ' + name(edge.target);
+        const button = el('button', 'analysis-link dyad-evidence', label);
+        button.type = 'button';
+        button.append(el('time', null, edge.timestamp));
+        button.setAttribute('aria-label', '查看原话：' + label + '，' + edge.timestamp);
+        button.title = edge.quote;
+        button.addEventListener('click', () => onEvidence(game.id, edge, button));
+        item.append(button);
+      }
+      list.append(item);
+    }
+    return list;
+  }
+
+  function renderDyadTable(series, games, onEvidence) {
+    const table = el('table', 'analysis-table dyad-table');
+    table.append(el('caption', 'sr-only', '四局逐日的双向立场组合，每对玩家计一次'));
+    const head = el('thead');
+    const header = el('tr');
+    for (const label of ['对局', '白天', '在场人数', '双向可分析对数', ...Object.values(dyadLabels)]) {
+      const th = el('th', null, label);
+      th.scope = 'col';
+      header.append(th);
+    }
+    head.append(header);
+    table.append(head);
+
+    for (const game of series) {
+      const body = el('tbody');
+      const players = new Map(games.find(entry => entry.game_id === game.id).data.players.map(player => [player.player_id, player]));
+      game.days.forEach((day, index) => {
+        const row = el('tr');
+        if (!index) {
+          const title = el('th', 'comparison-game', game.title);
+          title.scope = 'rowgroup';
+          title.rowSpan = 0;
+          row.append(title);
+        }
+        const dayLabel = '第 ' + day.day + ' 天';
+        const dayCell = el('th', 'comparison-day');
+        dayCell.scope = 'row';
+        const {opportunityCount, counts, pairs} = day.dyads;
+        let details;
+        if (pairs.length) {
+          details = el('tr', 'dyad-detail-row');
+          details.id = 'dyad-details-' + game.id + '-' + day.day;
+          details.hidden = true;
+          const content = el('td');
+          content.colSpan = 6;
+          content.append(renderDyadPairs(game, day, players, onEvidence));
+          details.append(content);
+
+          const toggle = el('button', 'analysis-link dyad-toggle', dayLabel);
+          toggle.type = 'button';
+          toggle.setAttribute('aria-label', game.title + dayLabel + '的双向立场明细');
+          toggle.setAttribute('aria-expanded', 'false');
+          toggle.setAttribute('aria-controls', details.id);
+          toggle.addEventListener('click', () => {
+            details.hidden = !details.hidden;
+            toggle.setAttribute('aria-expanded', String(!details.hidden));
+          });
+          dayCell.append(toggle);
+        } else {
+          dayCell.textContent = dayLabel;
+        }
+        row.append(dayCell, el('td', null, day.aliveCount + ' 人'), el('td', null, opportunityCount));
+        for (const kind of Object.keys(dyadLabels)) {
+          row.append(el('td', counts ? null : 'analysis-muted', counts?.[kind] ?? '不可计算'));
+        }
+        body.append(row);
+        if (details) body.append(details);
+      });
+      table.append(body);
+    }
+    document.querySelector('#comparison-dyads').replaceChildren(table);
+  }
+
+  function create({games, onDay, onEvidence}) {
     let rendered = false;
+    let evidenceButton = null;
     document.querySelector('#comparison-show-table').addEventListener('click', () => {
       document.querySelector('#comparison-table-title').focus();
+    });
+    document.querySelector('#comparison-show-dyads').addEventListener('click', () => {
+      document.querySelector('#comparison-dyads-title').focus();
     });
     return {
       render() {
@@ -1603,7 +1751,17 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
         renderLegend(series);
         renderCharts(series);
         renderTable(series, onDay);
+        renderDyadTable(series, games, (id, edge, button) => {
+          evidenceButton = button;
+          onEvidence(id, edge);
+        });
         rendered = true;
+      },
+      restoreEvidenceFocus() {
+        if (!evidenceButton) return false;
+        evidenceButton.focus();
+        evidenceButton = null;
+        return true;
       }
     };
   }
@@ -1895,6 +2053,7 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
  for(const game of games){const option=el('option','',game.title);option.value=game.game_id;selector.append(option);}
  function selectGame(id){
    const game=games.find(g=>g.game_id===id);if(!game)return;
+   $('#return-dyads').hidden=true;
    pause();data=game.data;frames=E.buildFrames(data);playerById=new Map(data.players.map(p=>[p.player_id,p]));
    frameIndex=new Map(frames.map((f,i)=>[f.utterance_id,i]));frameOrder=new Map(data.utterances.map(u=>[u.utterance_id,Number(u.utterance_order)]));
    cursor=E.snapshotIndex(frames,1,data);focus=null;selectedEdge=null;reveal=false;$('#reveal-roles').checked=false;$('#campaign-details').open=false;
@@ -1904,6 +2063,7 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
  }
  function showView(next){
    pause();view=next;
+   $('#return-dyads').hidden=true;
    $('#analysis-view').hidden=next!=='analysis';
    $('#replay-view').hidden=next!=='replay';
    $('#comparison-view').hidden=next!=='comparison';
@@ -1914,36 +2074,37 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
      item.hidden=next==='comparison';
    }
  }
+ function openReplay({index,playerId,evidence}){
+   const evidenceIndex=evidence?frameIndex.get(evidence.utterance_id):undefined;
+   const destination=evidenceIndex??index??cursor;
+   focus=playerId||null;
+   if(playerId){
+     for(const layer of ['support','suspect']){
+       visible[layer]=true;
+       $('#layer-'+layer).checked=true;
+     }
+   }
+   showView('replay');
+   seek(destination);
+   if(evidence){
+     const edge=current.edges.find(edge=>edge.utterance_id===evidence.utterance_id&&
+       ((evidence.event?.event_id&&edge.event.event_id===evidence.event.event_id)||
+        (evidence.vote_id&&edge.event.vote_id===evidence.vote_id)));
+     if(edge){
+       visible[edge.layer]=true;
+       $('#layer-'+edge.layer).checked=true;
+       chooseEdge(edge);
+     }
+   }
+   $('#inspector-title').focus();
+   $('#inspector-title').scrollIntoView({block:'nearest'});
+ }
  const analysis=window.AnalysisView.create({
    onDay(day){
      focus=null;
      seek(E.snapshotIndex(frames,day,data));
    },
-   onReplay({index,playerId,evidence}){
-     const evidenceIndex=evidence?frameIndex.get(evidence.utterance_id):undefined;
-     const destination=evidenceIndex??index??cursor;
-     focus=playerId||null;
-     if(playerId){
-       for(const layer of ['support','suspect']){
-         visible[layer]=true;
-         $('#layer-'+layer).checked=true;
-       }
-     }
-     showView('replay');
-     seek(destination);
-     if(evidence){
-       const edge=current.edges.find(edge=>edge.utterance_id===evidence.utterance_id&&
-         ((evidence.event?.event_id&&edge.event.event_id===evidence.event.event_id)||
-          (evidence.vote_id&&edge.event.vote_id===evidence.vote_id)));
-       if(edge){
-         visible[edge.layer]=true;
-         $('#layer-'+edge.layer).checked=true;
-         chooseEdge(edge);
-       }
-     }
-     $('#inspector-title').focus();
-     $('#inspector-title').scrollIntoView({block:'nearest'});
-   },
+   onReplay:openReplay,
    download,toast
  });
  function openAnalysis(){
@@ -1951,19 +2112,28 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
    analysis.setGame(data,frames,current.day);
    $('#analysis-title').focus();
  }
- const comparison=window.ComparisonView.create({games,onDay(id,day,index){
-   if(selector.value!==id)selectGame(id);
-   focus=null;
-   seek(index??E.snapshotIndex(frames,day,data));
-   openAnalysis();
- }});
+ const comparison=window.ComparisonView.create({
+   games,
+   onDay(id,day,index){
+     if(selector.value!==id)selectGame(id);
+     focus=null;
+     seek(index??E.snapshotIndex(frames,day,data));
+     openAnalysis();
+   },
+   onEvidence(id,evidence){
+     if(selector.value!==id)selectGame(id);
+     openReplay({evidence});
+     $('#return-dyads').hidden=false;
+   }
+ });
  function openComparison(){
    showView('comparison');
    comparison.render();
-   $('#comparison-title').focus();
+   if(!comparison.restoreEvidenceFocus())$('#comparison-title').focus();
  }
  $('#show-analysis').addEventListener('click',openAnalysis);
  $('#show-comparison').addEventListener('click',openComparison);
+ $('#return-dyads').addEventListener('click',openComparison);
  $('#show-replay').addEventListener('click',()=>{
    showView('replay');
    render();
@@ -1972,7 +2142,8 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
  const narrow=window.matchMedia('(max-width:800px)');
  const resizeCanvas=()=>svg.attr('viewBox',narrow.matches?'80 10 700 730':'0 0 860 740');
  narrow.addEventListener('change',resizeCanvas);resizeCanvas();
- if(window.location.hash==='#comparison')openComparison();
+ if(window.location.hash==='#comparison'||window.location.hash==='#dyads')openComparison();
+ if(window.location.hash==='#dyads')$('#comparison-dyads-title').focus();
 })();
 
 </script>

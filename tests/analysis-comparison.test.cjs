@@ -67,3 +67,36 @@ test('same-type rounds aggregate by comparable votes and retain each round separ
   assert.equal(days[1].voteRates.sheriff, null);
   assert.deepEqual(game.data.votes, oldVotes);
 });
+
+test('bidirectional stances count each pair once and retain both directed source records', () => {
+  const {buildComparison} = require('../dist/analysis-comparison.js');
+  const game = structuredClone(findGame('H1'));
+  game.data.players.reverse();
+  const [{days: [first]}] = buildComparison([game]);
+  assert.equal(first.dyads.opportunityCount, 61);
+  assert.deepEqual(first.dyads.counts, {support: 4, suspect: 4, mixed: 3});
+  const keys = first.dyads.pairs.map(({forward, reverse}) => [forward.source, reverse.source].join('/'));
+  assert.equal(keys.length, 11);
+  assert.equal(new Set(keys).size, keys.length);
+
+  const seats = new Map(game.data.players.map(player => [player.player_id, Number(player.seat)]));
+  for (const {forward, reverse} of first.dyads.pairs) {
+    assert.equal(forward.source, reverse.target);
+    assert.equal(forward.target, reverse.source);
+    assert.ok(seats.get(forward.source) < seats.get(reverse.source));
+  }
+  const example = first.dyads.pairs.find(({forward}) => forward.source === 'H1-P08' && forward.target === 'H1-P11');
+  assert.equal(example.kind, 'mixed');
+  assert.deepEqual([example.forward, example.reverse].map(edge => [edge.layer, edge.utterance_id, edge.event.event_id]), [
+    ['suspect', 'H1-U035', 'H1-R0098'], ['support', 'H1-U044', 'H1-R0137']
+  ]);
+});
+
+test('bidirectional stance summaries distinguish observed zero pairs from unavailable directions', () => {
+  const {buildComparison} = require('../dist/analysis-comparison.js');
+  const [h6, h8] = buildComparison([findGame('H6'), findGame('H8')]);
+  assert.deepEqual(h6.days[1].dyads, {opportunityCount: 0, counts: null, pairs: []});
+  assert.deepEqual(h8.days[2].dyads, {
+    opportunityCount: 10, counts: {support: 0, suspect: 0, mixed: 0}, pairs: []
+  });
+});

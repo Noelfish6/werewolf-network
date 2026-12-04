@@ -18,6 +18,7 @@
       ['放逐票匹配率', day => day.voteRates.exile], ['选警票匹配率', day => day.voteRates.sheriff]
     ]}
   ];
+  const dyadLabels = {support: '互相支持', suspect: '互相怀疑', mixed: '双向立场相反'};
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -168,10 +169,102 @@
     document.querySelector('#comparison-table').replaceChildren(table);
   }
 
-  function create({games, onDay}) {
+  function renderDyadPairs(game, day, players, onEvidence) {
+    const list = el('ul', 'dyad-pair-list');
+    const kinds = {support: '支持', suspect: '怀疑'};
+    const name = id => {
+      const player = players.get(id);
+      return player.seat + '号 ' + player.display_name;
+    };
+    for (const {kind, forward, reverse} of day.dyads.pairs) {
+      const item = el('li', 'dyad-pair');
+      item.append(el('strong', 'dyad-kind', dyadLabels[kind]));
+      for (const edge of [forward, reverse]) {
+        const label = name(edge.source) + ' ' + kinds[edge.layer] + ' ' + name(edge.target);
+        const button = el('button', 'analysis-link dyad-evidence', label);
+        button.type = 'button';
+        button.append(el('time', null, edge.timestamp));
+        button.setAttribute('aria-label', '查看原话：' + label + '，' + edge.timestamp);
+        button.title = edge.quote;
+        button.addEventListener('click', () => onEvidence(game.id, edge, button));
+        item.append(button);
+      }
+      list.append(item);
+    }
+    return list;
+  }
+
+  function renderDyadTable(series, games, onEvidence) {
+    const table = el('table', 'analysis-table dyad-table');
+    table.append(el('caption', 'sr-only', '四局逐日的双向立场组合，每对玩家计一次'));
+    const head = el('thead');
+    const header = el('tr');
+    for (const label of ['对局', '白天', '在场人数', '双向可分析对数', ...Object.values(dyadLabels)]) {
+      const th = el('th', null, label);
+      th.scope = 'col';
+      header.append(th);
+    }
+    head.append(header);
+    table.append(head);
+
+    for (const game of series) {
+      const body = el('tbody');
+      const players = new Map(games.find(entry => entry.game_id === game.id).data.players.map(player => [player.player_id, player]));
+      game.days.forEach((day, index) => {
+        const row = el('tr');
+        if (!index) {
+          const title = el('th', 'comparison-game', game.title);
+          title.scope = 'rowgroup';
+          title.rowSpan = 0;
+          row.append(title);
+        }
+        const dayLabel = '第 ' + day.day + ' 天';
+        const dayCell = el('th', 'comparison-day');
+        dayCell.scope = 'row';
+        const {opportunityCount, counts, pairs} = day.dyads;
+        let details;
+        if (pairs.length) {
+          details = el('tr', 'dyad-detail-row');
+          details.id = 'dyad-details-' + game.id + '-' + day.day;
+          details.hidden = true;
+          const content = el('td');
+          content.colSpan = 6;
+          content.append(renderDyadPairs(game, day, players, onEvidence));
+          details.append(content);
+
+          const toggle = el('button', 'analysis-link dyad-toggle', dayLabel);
+          toggle.type = 'button';
+          toggle.setAttribute('aria-label', game.title + dayLabel + '的双向立场明细');
+          toggle.setAttribute('aria-expanded', 'false');
+          toggle.setAttribute('aria-controls', details.id);
+          toggle.addEventListener('click', () => {
+            details.hidden = !details.hidden;
+            toggle.setAttribute('aria-expanded', String(!details.hidden));
+          });
+          dayCell.append(toggle);
+        } else {
+          dayCell.textContent = dayLabel;
+        }
+        row.append(dayCell, el('td', null, day.aliveCount + ' 人'), el('td', null, opportunityCount));
+        for (const kind of Object.keys(dyadLabels)) {
+          row.append(el('td', counts ? null : 'analysis-muted', counts?.[kind] ?? '不可计算'));
+        }
+        body.append(row);
+        if (details) body.append(details);
+      });
+      table.append(body);
+    }
+    document.querySelector('#comparison-dyads').replaceChildren(table);
+  }
+
+  function create({games, onDay, onEvidence}) {
     let rendered = false;
+    let evidenceButton = null;
     document.querySelector('#comparison-show-table').addEventListener('click', () => {
       document.querySelector('#comparison-table-title').focus();
+    });
+    document.querySelector('#comparison-show-dyads').addEventListener('click', () => {
+      document.querySelector('#comparison-dyads-title').focus();
     });
     return {
       render() {
@@ -180,7 +273,17 @@
         renderLegend(series);
         renderCharts(series);
         renderTable(series, onDay);
+        renderDyadTable(series, games, (id, edge, button) => {
+          evidenceButton = button;
+          onEvidence(id, edge);
+        });
         rendered = true;
+      },
+      restoreEvidenceFocus() {
+        if (!evidenceButton) return false;
+        evidenceButton.focus();
+        evidenceButton = null;
+        return true;
       }
     };
   }

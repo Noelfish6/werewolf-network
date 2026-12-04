@@ -49,7 +49,7 @@
    <div class="graph-footer"><span id="focus-summary">点击玩家聚焦，点击连线查看原话</span><button id="clear-focus" class="text-button" hidden>显示所有玩家</button><span class="graph-hint">滚轮缩放 · 拖动平移</span></div>
   </section>
   <aside class="inspector" aria-label="发言与关系证据">
-   <div class="inspector-heading"><h2 id="inspector-title" tabindex="-1">当前发言</h2><button id="clear-edge" class="icon-button" aria-label="返回当前发言" hidden><svg class="icon"><use href="#i-close"/></svg></button></div>
+   <div class="inspector-heading"><h2 id="inspector-title" tabindex="-1">当前发言</h2><button id="return-dyads" class="text-button" hidden>返回双向立场</button><button id="clear-edge" class="icon-button" aria-label="返回当前发言" hidden><svg class="icon"><use href="#i-close"/></svg></button></div>
    <div id="inspector-content" class="inspector-content"></div>
   </aside>
  </div>
@@ -101,7 +101,10 @@
  <section id="comparison-view" aria-labelledby="comparison-title" hidden>
   <header class="analysis-heading">
    <div><h2 id="comparison-title" tabindex="-1">跨局比较</h2><p class="comparison-context">四局人类对局 · 按对局内的白天序号对齐</p></div>
-   <button type="button" id="comparison-show-table" class="analysis-button">查看逐日人数和分母</button>
+   <div class="analysis-controls">
+    <button type="button" id="comparison-show-table" class="analysis-button">查看逐日人数和分母</button>
+    <button type="button" id="comparison-show-dyads" class="analysis-button">查看双向立场组合</button>
+   </div>
   </header>
   <ul id="comparison-legend" class="comparison-legend" aria-label="对局图例"></ul>
   <div id="comparison-charts"></div>
@@ -109,6 +112,11 @@
    <h3 id="comparison-table-title" tabindex="-1">逐日人数和分母</h3>
    <p class="analysis-note">在场人数取自每日快照。点击白天可打开该局的分析明细。</p>
    <div id="comparison-table"></div>
+  </section>
+  <section class="comparison-detail" aria-labelledby="comparison-dyads-title">
+   <h3 id="comparison-dyads-title" tabindex="-1">双向立场组合</h3>
+   <p class="analysis-note">使用每日快照。双方都有可分析的方向且都明确表态时，每对玩家只计一次。展开白天即可查看双方原话。</p>
+   <div id="comparison-dyads" class="analysis-table-scroll"></div>
   </section>
   <details class="analysis-method">
    <summary>比较口径</summary>

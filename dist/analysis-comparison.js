@@ -36,11 +36,36 @@
     };
   }
 
+  function summarizeDyads(snapshot, seatById) {
+    const key = (source, target) => source + '|' + target;
+    const observable = new Set(snapshot.pairs.map(({source, target}) => key(source, target)));
+    const edges = new Map(snapshot.edges.map(edge => [key(edge.source, edge.target), edge]));
+    const counts = {support: 0, suspect: 0, mixed: 0};
+    const pairs = [];
+    let opportunityCount = 0;
+
+    for (const {source, target} of snapshot.pairs) {
+      // The lower seat identifies the unordered pair while each edge retains its direction.
+      if (seatById.get(source) >= seatById.get(target) || !observable.has(key(target, source))) continue;
+      opportunityCount++;
+      const forward = edges.get(key(source, target));
+      const reverse = edges.get(key(target, source));
+      if (!forward || !reverse) continue;
+      const kind = forward.layer === reverse.layer ? forward.layer : 'mixed';
+      counts[kind]++;
+      pairs.push({kind, forward, reverse});
+    }
+    pairs.sort((a, b) => seatById.get(a.forward.source) - seatById.get(b.forward.source) ||
+      seatById.get(a.forward.target) - seatById.get(b.forward.target));
+    return {opportunityCount, counts: opportunityCount ? counts : null, pairs};
+  }
+
   function summarizeGame({game_id, title, data}) {
     const frames = engine.buildFrames(data);
     const snapshots = structure.buildStructure(data, frames);
     const byDay = new Map(snapshots.map(snapshot => [snapshot.day, snapshot]));
     const ballots = voting.buildBallots(data, frames);
+    const seatById = new Map(data.players.map(player => [player.player_id, Number(player.seat)]));
     return {
       id: game_id,
       title,
@@ -66,6 +91,7 @@
           support: density(day.support),
           suspect: density(day.suspect),
           overlap: summarizeOverlap(day, byDay.get(day.day - 1)),
+          dyads: summarizeDyads(day, seatById),
           ballots: dayBallots,
           voteRates: {sheriff: summarizeVotes(dayBallots, 'sheriff'), exile: summarizeVotes(dayBallots, 'exile')}
         };
