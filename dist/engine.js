@@ -71,8 +71,9 @@
   function roleLabel(player,reveal){
     if(!reveal)return '';
     const labels={seer:'预言家',witch:'女巫',hunter:'猎人',idiot:'白痴',guard:'守卫',white_wolf_king:'白狼王',werewolf:'狼人',villager:'平民'};
-    if(player.true_role){return (labels[player.true_role]||player.true_role)+' · '+(player.role_status==='confirmed'?'已确认':'推定');}
-    if(player.true_camp)return (player.true_camp==='wolf'?'狼人阵营':'好人阵营')+' · '+(player.camp_status==='confirmed'?'已确认':'推定');
+    const statusLabel=status=>status==='confirmed'?'已确认':status==='user_inferred'?'用户推定':'推定';
+    if(player.true_role){return (labels[player.true_role]||player.true_role)+' · '+statusLabel(player.role_status);}
+    if(player.true_camp)return (player.true_camp==='wolf'?'狼人阵营':'好人阵营')+' · '+statusLabel(player.camp_status);
     return '身份未知';
   }
   function quoteForDisplay(text,utteranceId,reveal,data){

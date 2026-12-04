@@ -5,10 +5,10 @@ players,seat,integer,玩家座位号；不是原文发言人编号。,空字段�
 players,display_name,string,据视频姓名栏或上下文识别的玩家昵称；未识别者仅用座位号。,空字段；不可直接填0,王师傅
 players,aliases,string,同一玩家的昵称及转写变体，以竖线分隔；仅用于本局。,空字段；不可直接填0,王师傅
 players,true_role,string,赛后角色：seer预言家、witch女巫、hunter猎人、idiot白痴、werewolf狼人、villager平民；空白未知。,空字段；不可直接填0,seer
-players,role_status,string,角色证据等级：confirmed旁白确认，inferred自述或上下文推定，unknown未知。,空字段；不可直接填0,confirmed
+players,role_status,string,角色证据等级：confirmed旁白确认，inferred自述或上下文推定，user_inferred用户推定，unknown未知。,空字段；不可直接填0,confirmed
 players,true_camp,string,赛后阵营：good好人、wolf狼人；空白未知。,空字段；不可直接填0,good
-players,camp_status,string,阵营证据等级，与角色等级分别记录。,空字段；不可直接填0,confirmed
-players,role_evidence,string,用于判断赛后身份的发言ID，不代表当时其他玩家已知道。,空字段；不可直接填0,H1-U097
+players,camp_status,string,阵营证据等级：confirmed确认、inferred语境推定、user_inferred用户推定、unknown未知；与角色等级分别记录。,空字段；不可直接填0,confirmed
+players,role_evidence,string,判断赛后身份时参考的语境发言ID；用户推定来源见notes及evidence/user_role_inferences.json，不代表当时其他玩家已知道。,空字段；不可直接填0,H1-U097
 players,name_status,string,contextual据语境识别；video_confirmed经视频座位号及姓名栏确认；unresolved未解决。,空字段；不可直接填0,contextual
 players,notes,string,编码理由、指代处理或限制；不是原话。,空字段；不可直接填0,仅赛后旁白明确确认的四人标confirmed。
 player_status,game_id,string,对局编号；本局固定H1，不与其他局同号玩家合并。,空字段；不可直接填0,H1

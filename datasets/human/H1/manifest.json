@@ -58,5 +58,32 @@
       "source": "H1-P10",
       "target": "H1-P09"
     }
-  ]
+  ],
+  "user_role_inferences": {
+    "date": "2026-12-04",
+    "status": "user_inferred",
+    "source": "evidence/user_role_inferences.json",
+    "players": [
+      {
+        "player_id": "H1-P02",
+        "true_role": "werewolf",
+        "true_camp": "wolf"
+      },
+      {
+        "player_id": "H1-P07",
+        "true_role": "villager",
+        "true_camp": "good"
+      },
+      {
+        "player_id": "H1-P09",
+        "true_role": "villager",
+        "true_camp": "good"
+      },
+      {
+        "player_id": "H1-P12",
+        "true_role": "villager",
+        "true_camp": "good"
+      }
+    ]
+  }
 }

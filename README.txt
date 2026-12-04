@@ -14,7 +14,7 @@ dist/ 是同一页面的分文件版本，供本地服务器或私有站点使�
 - 竞选期间节点标注参选/退水，11号当选后持续标注警长。向前回放不提前显示结果。
 - 支持为绿实线、怀疑为红虚线、投票为蓝点线，可分别开关。
 - 点击玩家查看发出/收到的关系；点击连线或证据列表查看原话。
-- “赛后视角”默认关闭，开启后区分已确认、推定和未知身份。
+- “赛后视角”默认关闭，开启后区分已确认、推定、用户推定和未知身份。
 - 图可滚轮缩放、拖动平移；支持导出SVG及当前可见边表。
 - 页面空白处的空格播放/暂停，左右方向键逐段；控件保留原生键盘操作。
 
@@ -47,3 +47,5 @@ python3 tests/test_human_compiler.py
 工作簿：使用bundled @oai/artifact-tool运行scripts/build-human-workbooks.mjs H3/H6/H8；python3 scripts/verify-human-data.py核对保存后的全部数据单元。
 
 用户复核修订（2026-12-04）：第一期第一局30:05“这轮我认为可以先出9号”按10号酒神怀疑9号毛毛编码。记录H1-R0153标user_reviewed，原AI分类和修订依据见H1 evidence/user_coding_corrections.json。实际投票未变。
+
+用户赛后身份补充（2026-12-04）：第一期第一局2号风行云为狼人，7号LOT29、9号毛毛、12号魔兽后裔为平民。四人的role_status与camp_status均为user_inferred，图上显示“用户推定”，与旁白确认及原有语境推定区分。依据见H1 evidence/user_role_inferences.json；不改变公开关系、原始角色声称或实际票型。

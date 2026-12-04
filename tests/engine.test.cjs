@@ -40,7 +40,17 @@ test('ballots are separate, missing votes stay missing and self-votes are exclud
 test('interviews and replays are excluded; roles respect the reveal switch',()=>{
  const frames=ready();assert.equal(frames.some(f=>['interview','replay','postgame','setup'].includes(f.phase)),false);
  const wolf=data.players.find(p=>p.seat===5);assert.equal(engine.roleLabel(wolf,false),'');assert.match(engine.roleLabel(wolf,true),/狼人.*已确认/);
- const unknown=data.players.find(p=>p.seat===2);assert.match(engine.roleLabel(unknown,true),/未知/);
+ assert.equal(engine.roleLabel({true_role:'',true_camp:''},true),'身份未知');
+});
+test('H1 user-inferred identities are named explicitly and remain hidden before reveal',()=>{
+ for(const [seat,role,camp,label] of [[2,'werewolf','wolf','狼人'],[7,'villager','good','平民'],[9,'villager','good','平民'],[12,'villager','good','平民']]){
+  const p=data.players.find(p=>p.seat===seat);
+  assert.equal(p.true_role,role);assert.equal(p.true_camp,camp);
+  assert.equal(p.role_status,'user_inferred');assert.equal(p.camp_status,'user_inferred');
+  assert.equal(engine.roleLabel(p,false),'');assert.equal(engine.roleLabel(p,true),label+' · 用户推定');
+ }
+ assert.equal(engine.roleLabel({true_camp:'wolf',camp_status:'user_inferred'},true),'狼人阵营 · 用户推定');
+ assert.equal(engine.roleLabel(data.players.find(p=>p.seat===3),true),'女巫 · 推定');
 });
 test('final narrator identities are gated in both the speech and ballot evidence',()=>{
  const final=data.utterances.find(u=>u.utterance_id==='H1-U097');
