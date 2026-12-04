@@ -242,10 +242,12 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
 .stance-group-controls {
   flex: 0 0 auto;
   margin-bottom: 14px;
-  padding: 8px 0;
-  border-block: 1px solid var(--line);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
   font-size: 12px;
 }
+.stance-group-controls h2 { margin-bottom: 6px; }
+.stance-group-controls:not([hidden]) + .inspector-heading { margin-bottom: 10px; }
 .stance-group-heading {
   display: flex;
   flex-wrap: wrap;
@@ -253,7 +255,6 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
   gap: 2px 8px;
   margin-bottom: 4px;
 }
-.stance-group-heading h3 { font-size: 12px; font-weight: 650; }
 #stance-group-summary { color: var(--muted); }
 .stance-evidence-control { min-height: 28px; padding-top: 0; }
 .stance-evidence-control input { margin: 0; }

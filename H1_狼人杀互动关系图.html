@@ -267,10 +267,12 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
 .stance-group-controls {
   flex: 0 0 auto;
   margin-bottom: 14px;
-  padding: 8px 0;
-  border-block: 1px solid var(--line);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
   font-size: 12px;
 }
+.stance-group-controls h2 { margin-bottom: 6px; }
+.stance-group-controls:not([hidden]) + .inspector-heading { margin-bottom: 10px; }
 .stance-group-heading {
   display: flex;
   flex-wrap: wrap;
@@ -278,7 +280,6 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
   gap: 2px 8px;
   margin-bottom: 4px;
 }
-.stance-group-heading h3 { font-size: 12px; font-weight: 650; }
 #stance-group-summary { color: var(--muted); }
 .stance-evidence-control { min-height: 28px; padding-top: 0; }
 .stance-evidence-control input { margin: 0; }
@@ -432,10 +433,10 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
    <div class="graph-footer"><span id="focus-summary">点击玩家聚焦，点击连线查看原话</span><button id="clear-focus" class="text-button" hidden>显示所有玩家</button><span class="graph-hint">滚轮缩放 · 拖动平移</span></div>
   </section>
   <aside class="inspector" aria-label="群组、发言与关系证据">
-   <div class="inspector-heading"><h2 id="inspector-title" tabindex="-1">当前发言</h2><button id="return-dyads" class="text-button" hidden>返回双向立场</button><button id="clear-edge" class="icon-button" aria-label="返回当前发言" hidden><svg class="icon"><use href="#i-close"/></svg></button></div>
    <section id="stance-group-controls" class="stance-group-controls" aria-labelledby="stance-group-title" hidden>
+    <h2 id="stance-group-title">当前群组</h2>
     <div class="stance-group-heading">
-     <h3 id="stance-group-title">当前群组</h3><span id="stance-group-summary"></span>
+     <span id="stance-group-summary"></span>
      <label class="reveal-control stance-evidence-control"><input type="checkbox" id="group-evidence-only" disabled><span>只看本团证据线</span></label>
     </div>
     <div class="stance-group-categories">
@@ -449,6 +450,7 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
      </div>
     </div>
    </section>
+   <div class="inspector-heading"><h2 id="inspector-title" tabindex="-1">当前发言</h2><button id="return-dyads" class="text-button" hidden>返回双向立场</button><button id="clear-edge" class="icon-button" aria-label="返回当前发言" hidden><svg class="icon"><use href="#i-close"/></svg></button></div>
    <div id="inspector-content" class="inspector-content"></div>
   </aside>
  </div>

@@ -49,10 +49,10 @@
    <div class="graph-footer"><span id="focus-summary">点击玩家聚焦，点击连线查看原话</span><button id="clear-focus" class="text-button" hidden>显示所有玩家</button><span class="graph-hint">滚轮缩放 · 拖动平移</span></div>
   </section>
   <aside class="inspector" aria-label="群组、发言与关系证据">
-   <div class="inspector-heading"><h2 id="inspector-title" tabindex="-1">当前发言</h2><button id="return-dyads" class="text-button" hidden>返回双向立场</button><button id="clear-edge" class="icon-button" aria-label="返回当前发言" hidden><svg class="icon"><use href="#i-close"/></svg></button></div>
    <section id="stance-group-controls" class="stance-group-controls" aria-labelledby="stance-group-title" hidden>
+    <h2 id="stance-group-title">当前群组</h2>
     <div class="stance-group-heading">
-     <h3 id="stance-group-title">当前群组</h3><span id="stance-group-summary"></span>
+     <span id="stance-group-summary"></span>
      <label class="reveal-control stance-evidence-control"><input type="checkbox" id="group-evidence-only" disabled><span>只看本团证据线</span></label>
     </div>
     <div class="stance-group-categories">
@@ -66,6 +66,7 @@
      </div>
     </div>
    </section>
+   <div class="inspector-heading"><h2 id="inspector-title" tabindex="-1">当前发言</h2><button id="return-dyads" class="text-button" hidden>返回双向立场</button><button id="clear-edge" class="icon-button" aria-label="返回当前发言" hidden><svg class="icon"><use href="#i-close"/></svg></button></div>
    <div id="inspector-content" class="inspector-content"></div>
   </aside>
  </div>
