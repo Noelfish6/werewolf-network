@@ -41,6 +41,7 @@
       status = 'other_suspect';
     }
 
+    const comparableExile = vote.ballot_type === 'exile' && valid && suspects.length > 0;
     return {
       voter: vote.voter,
       target: vote.target,
@@ -49,6 +50,8 @@
       suspects,
       supports,
       latestSuspects,
+      latestSuspectMatch: comparableExile
+        ? latestSuspects.some(edge => edge.target === vote.target) : null,
       stance,
       judgment,
       valid,
@@ -62,6 +65,7 @@
     const counts = Object.fromEntries(statusKeys.map(status => [status, 0]));
     let validVotes = 0;
     let comparableVotes = 0;
+    let latestMatchedVotes = 0;
     let nominationVotes = 0;
     let followedNomination = 0;
     for (const row of rows) {
@@ -70,10 +74,11 @@
         validVotes++;
         // Exile: any active suspicion is a comparison opportunity. Election:
         // compare when the candidate directly received a stance from this voter.
-        if (ballotType === 'exile' ? row.suspects.length > 0 : row.stance) {
+        if (ballotType === 'exile' ? row.latestSuspectMatch !== null : row.stance) {
           comparableVotes++;
         }
       }
+      if (row.latestSuspectMatch) latestMatchedVotes++;
       if (row.followsNomination !== null) {
         nominationVotes++;
         if (row.followsNomination) followedNomination++;
@@ -85,6 +90,8 @@
       validVotes,
       comparableVotes,
       matchedVotes,
+      latestMatchedVotes: ballotType === 'exile' ? latestMatchedVotes : null,
+      latestMatchRate: ballotType === 'exile' && comparableVotes ? latestMatchedVotes / comparableVotes : null,
       nominationVotes,
       followedNomination,
       matchRate: comparableVotes ? matchedVotes / comparableVotes : null

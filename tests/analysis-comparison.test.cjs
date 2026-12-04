@@ -36,7 +36,7 @@ test('unobserved days remain gaps and the next day is compared only to its immed
   assert.equal(days[1].opportunityCount, 0);
   assert.equal(days[1].available, false);
   assert.deepEqual(days[1].support, {count: null, total: 0, rate: null});
-  assert.deepEqual(days[1].voteRates, {sheriff: null, exile: null});
+  assert.deepEqual(days[1].voteRates, {sheriff: null, exile: null, exileLatest: null});
   assert.equal(days[2].available, true);
   assert.equal(days[2].overlap.fromDay, 2);
   assert.equal(days[2].overlap.available, false);
@@ -49,9 +49,12 @@ test('vote results distinguish no ballot, no comparable votes, and a true zero r
   const {buildComparison} = require('../dist/analysis-comparison.js');
   const [h3, h8] = buildComparison([findGame('H3'), findGame('H8')]);
   assert.deepEqual(h3.days[1].voteRates.exile, {count: 0, total: 1, rate: 0, validVotes: 4});
+  assert.deepEqual(h3.days[1].voteRates.exileLatest, {count: 0, total: 1, rate: 0, validVotes: 4});
   assert.deepEqual(h8.days[0].voteRates.sheriff, {count: 0, total: 0, rate: null, validVotes: 4});
   assert.equal(h8.days[0].voteRates.exile, null);
+  assert.equal(h8.days[0].voteRates.exileLatest, null);
   assert.deepEqual(h8.days[1].voteRates.exile, {count: 5, total: 7, rate: 5 / 7, validVotes: 9});
+  assert.deepEqual(h8.days[1].voteRates.exileLatest, {count: 3, total: 7, rate: 3 / 7, validVotes: 9});
 });
 
 test('same-type rounds aggregate by comparable votes and retain each round separately', () => {
@@ -64,6 +67,7 @@ test('same-type rounds aggregate by comparable votes and retain each round separ
   assert.deepEqual(days[1].ballots.map(ballot => [ballot.type, ballot.round, ballot.count, ballot.total]),
     [['exile', 1, 5, 7], ['exile', 2, 1, 1]]);
   assert.deepEqual(days[1].voteRates.exile, {count: 6, total: 8, rate: 6 / 8, validVotes: 10});
+  assert.deepEqual(days[1].voteRates.exileLatest, {count: 4, total: 8, rate: 4 / 8, validVotes: 10});
   assert.equal(days[1].voteRates.sheriff, null);
   assert.deepEqual(game.data.votes, oldVotes);
 });

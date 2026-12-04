@@ -103,10 +103,20 @@
   </section>
   <nav class="analysis-sections" aria-label="分析明细">
    <button type="button" data-analysis-panel="players" aria-pressed="true" aria-controls="analysis-players">玩家统计</button>
+   <button type="button" data-analysis-panel="trajectory" aria-pressed="false" aria-controls="analysis-trajectory">玩家焦点轨迹</button>
    <button type="button" data-analysis-panel="changes" aria-pressed="false" aria-controls="analysis-changes">关系变化</button>
    <button type="button" data-analysis-panel="ballots" aria-pressed="false" aria-controls="analysis-ballots">立场与投票</button>
   </nav>
   <section id="analysis-players" class="analysis-detail" aria-label="玩家统计"></section>
+  <section id="analysis-trajectory" class="analysis-detail" aria-label="玩家焦点轨迹" hidden>
+   <div class="analysis-detail-toolbar"><label>玩家 <select id="analysis-trajectory-player"></select></label></div>
+   <p class="analysis-note">曲线显示每个白天快照中，支持或怀疑这位玩家的人数占可分析入向机会的比例。出局或无可分析入向时留空。展开计数可查看原话。</p>
+   <div class="analysis-trend analysis-trajectory-trend">
+    <div class="analysis-legend" aria-label="图例"><span class="support"><i></i>收到支持</span><span class="suspect"><i></i>收到怀疑</span></div>
+    <svg id="analysis-trajectory-chart" role="img"></svg>
+   </div>
+   <div id="analysis-trajectory-days"></div>
+  </section>
   <section id="analysis-changes" class="analysis-detail" aria-label="关系变化" hidden></section>
   <section id="analysis-ballots" class="analysis-detail" aria-label="立场与投票对照" hidden></section>
   <details class="analysis-method">
@@ -139,7 +149,7 @@
    <div class="comparison-method">
     <p>支持、怀疑密度使用每日快照的明确边数 ÷ 可分析方向数。</p>
     <p>重合度比较相邻白天，只纳入两天均可分析的方向。同层边的交集 ÷ 并集记为 Jaccard 重合度，标在后一个白天。</p>
-    <p>放逐票的分母为票前仍有明确怀疑对象的有效投向，分子为实际投给这些对象的票。选警票的分母为投向有明确票前立场的有效选警票，分子为投给支持对象的票。同一天同一票型有多轮时，先加总票数，再计算比例。</p>
+    <p>两种放逐票匹配率都用票前仍有明确怀疑对象的有效投向作分母。「任一」计入投给任何仍有效怀疑对象的票。「最近」只计入投给最近一次有效怀疑发言所指对象的票，同段多对象并列计算。选警匹配率以对投向有明确票前立场的有效选警票为分母、投给支持对象的票为分子。同一天同一票型有多轮时，先加总票数，再计算比例。</p>
     <p>图表在缺少可计算值的白天留空。对局进展不同，同一白天序号可能对应不同的在场人数和可分析机会。</p>
    </div>
   </details>

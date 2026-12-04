@@ -14,10 +14,10 @@
 
   const humanGameIds = ['H1', 'H3', 'H6', 'H8'];
 
-  function summarizeVotes(ballots, type) {
+  function summarizeVotes(ballots, type, countKey = 'count') {
     const rounds = ballots.filter(ballot => ballot.type === type);
     if (!rounds.length) return null;
-    const count = rounds.reduce((sum, ballot) => sum + ballot.count, 0);
+    const count = rounds.reduce((sum, ballot) => sum + ballot[countKey], 0);
     const total = rounds.reduce((sum, ballot) => sum + ballot.total, 0);
     const validVotes = rounds.reduce((sum, ballot) => sum + ballot.validVotes, 0);
     return {count, total, rate: total ? count / total : null, validVotes};
@@ -76,6 +76,7 @@
           index: ballot.index,
           timestamp: ballot.timestamp,
           count: ballot.counts.matchedVotes,
+          latestCount: ballot.counts.latestMatchedVotes,
           total: ballot.counts.comparableVotes,
           rate: ballot.counts.matchRate,
           validVotes: ballot.counts.validVotes
@@ -93,7 +94,11 @@
           overlap: summarizeOverlap(day, byDay.get(day.day - 1)),
           dyads: summarizeDyads(day, seatById),
           ballots: dayBallots,
-          voteRates: {sheriff: summarizeVotes(dayBallots, 'sheriff'), exile: summarizeVotes(dayBallots, 'exile')}
+          voteRates: {
+            sheriff: summarizeVotes(dayBallots, 'sheriff'),
+            exile: summarizeVotes(dayBallots, 'exile'),
+            exileLatest: summarizeVotes(dayBallots, 'exile', 'latestCount')
+          }
         };
       })
     };

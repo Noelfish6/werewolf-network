@@ -25437,7 +25437,7 @@
       "table": "snapshot_dyads",
       "field": "opportunity_mask",
       "type": "integer",
-      "description_zh": "结构性机会掩码：双方存活且非自我关系=1；不处理未定立场。",
+      "description_zh": "1表示截至快照有当日公开发言、双方在场且非自环。此列记录结构机会，可分析方向数使用analysis_known_mask。",
       "missing_value": "空字段；不可直接填0",
       "example": "0"
     },
@@ -25445,7 +25445,7 @@
       "table": "snapshot_dyads",
       "field": "analysis_known_mask",
       "type": "integer",
-      "description_zh": "可直接用于二值分析的掩码：结构性有效且最终立场非未定=1。",
+      "description_zh": "1表示双方在场、非自环、来源玩家在快照前有已记录的当日公开发言（含警上），且该方向未明确标为未定。此列求和为可分析方向数。",
       "missing_value": "空字段；不可直接填0",
       "example": "0"
     },
@@ -25453,7 +25453,7 @@
       "table": "snapshot_dyads",
       "field": "cell_status",
       "type": "string",
-      "description_zh": "OBSERVED可观察；NA_SELF自我；NA_OUT_SOURCE评价者出局；NA_OUT_TARGET对象出局；NA_PENDING最终立场未定。；NA_NO_DISCUSSION为仅夜间/终局公告、没有公开讨论机会的白天，不按观测零值分析。",
+      "description_zh": "OBSERVED可观察；NA_SELF自我；NA_OUT_SOURCE评价者出局；NA_OUT_TARGET对象出局；NA_PENDING最终立场未定；NA_NO_DISCUSSION为仅夜间/终局公告、没有公开讨论机会的白天。NA_NO_SPEECH为截至快照未记录到来源玩家的公开发言。两类均视为缺失。",
       "missing_value": "空字段；不可直接填0",
       "example": "NA_SELF"
     },

@@ -20,14 +20,33 @@ test('H1 incomplete and anomalous ballots stay outside the comparison denominato
   const second = ballots.find(ballot => ballot.utteranceId === 'H1-U077');
   const third = ballots.find(ballot => ballot.utteranceId === 'H1-U097');
   assert.equal(rowAt(second, '11').status, 'unreported');
+  assert.equal(rowAt(second, '11').latestSuspectMatch, null);
   assert.equal(rowAt(second, '10').status, 'abstain');
   assert.equal(rowAt(second, '01').status, 'not_alive');
   assert.equal(second.counts.matchedVotes, 8);
   assert.equal(second.counts.comparableVotes, 8);
   assert.equal(rowAt(third, '08').status, 'self_vote');
+  assert.equal(rowAt(third, '08').latestSuspectMatch, null);
   assert.equal(rowAt(third, '08').target, 'H1-P08');
   assert.equal(third.counts.validVotes, 6);
   assert.equal(third.counts.matchRate, 1);
+});
+
+test('exile match rates share a denominator and include tied targets in the latest utterance', () => {
+  const {buildBallots} = require('../dist/analysis-ballots.js');
+  const ballots = buildBallots(game('H1'));
+  const first = ballots.find(ballot => ballot.utteranceId === 'H1-U048');
+  const second = ballots.find(ballot => ballot.utteranceId === 'H1-U077');
+  assert.equal(first.counts.comparableVotes, 8);
+  assert.equal(first.counts.matchRate, 7 / 8);
+  assert.equal(first.counts.latestMatchedVotes, 4);
+  assert.equal(first.counts.latestMatchRate, 4 / 8);
+  assert.equal(rowAt(first, '02').status, 'suspect_match');
+  assert.equal(rowAt(first, '02').latestSuspectMatch, false);
+  const tied = rowAt(second, '02');
+  assert.deepEqual(tied.latestSuspects.map(edge => edge.target), ['H1-P08', 'H1-P09']);
+  assert.equal(tied.target, 'H1-P09');
+  assert.equal(tied.latestSuspectMatch, true);
 });
 
 test('H8 compares actual exile votes to the stance before same-segment elimination', () => {
@@ -37,6 +56,8 @@ test('H8 compares actual exile votes to the stance before same-segment eliminati
   const [sheriff, exile] = buildBallots(data, frames);
   assert.equal(sheriff.counts.validVotes, 4);
   assert.equal(sheriff.counts.matchRate, null);
+  assert.equal(sheriff.counts.latestMatchedVotes, null);
+  assert.equal(sheriff.counts.latestMatchRate, null);
   assert.equal(rowAt(sheriff, '02').status, 'no_explicit_stance');
   assert.equal(rowAt(sheriff, '05').status, 'no_observation');
   assert.equal(rowAt(sheriff, '01').status, 'ineligible');
@@ -56,6 +77,14 @@ test('H8 compares actual exile votes to the stance before same-segment eliminati
   assert.equal(exile.counts.comparableVotes, 7);
   assert.equal(exile.counts.matchedVotes, 5);
   assert.equal(rowAt(exile, '07').followsNomination, null);
+  const withoutSuspicions = {
+    ...data,
+    votes: data.votes.filter(vote => vote.ballot_type !== 'exile' || ['H8-P01', 'H8-P04'].includes(vote.voter))
+  };
+  const noComparableExile = buildBallots(withoutSuspicions, frames).find(ballot => ballot.ballotType === 'exile');
+  assert.equal(noComparableExile.counts.validVotes, 2);
+  assert.equal(noComparableExile.counts.comparableVotes, 0);
+  assert.equal(noComparableExile.counts.latestMatchRate, null);
 });
 
 test('H6 lists only reported ballots and leaves a destroyed badge without a nomination', () => {

@@ -79,7 +79,7 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
 .analysis-legend span { display: inline-flex; gap: 7px; align-items: center; }
 .analysis-legend i { width: 17px; border-top: 2px solid var(--support); }
 .analysis-legend .suspect i { border-top: 2px dashed var(--suspect); }
-#analysis-chart { display: block; width: 100%; height: auto; max-height: 262px; overflow: visible; }
+#analysis-chart, #analysis-trajectory-chart { display: block; width: 100%; height: auto; max-height: 262px; overflow: visible; }
 .analysis-axis { color: var(--muted); font-size: 12px; }
 .analysis-axis line { stroke: var(--line); }
 .analysis-axis .domain { display: none; }
@@ -129,6 +129,10 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
 .analysis-evidence { display: inline-flex; flex-wrap: wrap; gap: 2px 6px; align-items: baseline; }
 .analysis-evidence .support { color: var(--support); }
 .analysis-evidence .suspect { color: var(--suspect); }
+.analysis-trajectory-trend { max-width: 805px; }
+.analysis-trajectory-table tr[aria-current="true"] { background: var(--subtle); }
+.analysis-trajectory-evidence summary { cursor: pointer; white-space: nowrap; }
+.analysis-trajectory-evidence .analysis-evidence { display: flex; margin-top: 4px; }
 .analysis-ballot-summary { font-weight: 650; padding: 8px 0 0; }
 .analysis-method { border-top: 1px solid var(--line); padding: 12px 0; color: var(--muted); }
 .analysis-method summary { cursor: pointer; font-size: 12px; font-weight: 650; }

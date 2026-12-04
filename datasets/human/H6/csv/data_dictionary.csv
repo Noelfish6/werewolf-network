@@ -105,9 +105,9 @@ snapshot_dyads,source,string,有向关系的评价者。,空字段；不可直�
 snapshot_dyads,target,string,被评价者或被投票者；具体含义依表。,空字段；不可直接填0,H6-P01
 snapshot_dyads,support,integer,当日投票前支持快照，1有边、0具备机会但未观察到明确支持、空白不可用。,空字段；不可直接填0,
 snapshot_dyads,suspect,integer,当日投票前怀疑快照，1有边、0具备机会但未观察到明确怀疑、空白不可用。,空字段；不可直接填0,
-snapshot_dyads,opportunity_mask,integer,结构性机会掩码：双方存活且非自我关系=1；不处理未定立场。,空字段；不可直接填0,0
-snapshot_dyads,analysis_known_mask,integer,可直接用于二值分析的掩码：结构性有效且最终立场非未定=1。,空字段；不可直接填0,0
-snapshot_dyads,cell_status,string,OBSERVED可观察；NA_SELF自我；NA_OUT_SOURCE评价者出局；NA_OUT_TARGET对象出局；NA_PENDING最终立场未定。；NA_NO_DISCUSSION为仅夜间/终局公告、没有公开讨论机会的白天，不按观测零值分析。,空字段；不可直接填0,NA_SELF
+snapshot_dyads,opportunity_mask,integer,1表示截至快照有当日公开发言、双方在场且非自环。此列记录结构机会，可分析方向数使用analysis_known_mask。,空字段；不可直接填0,0
+snapshot_dyads,analysis_known_mask,integer,1表示双方在场、非自环、来源玩家在快照前有已记录的当日公开发言（含警上），且该方向未明确标为未定。此列求和为可分析方向数。,空字段；不可直接填0,0
+snapshot_dyads,cell_status,string,OBSERVED可观察；NA_SELF自我；NA_OUT_SOURCE评价者出局；NA_OUT_TARGET对象出局；NA_PENDING最终立场未定；NA_NO_DISCUSSION为仅夜间/终局公告、没有公开讨论机会的白天。NA_NO_SPEECH为截至快照未记录到来源玩家的公开发言。两类均视为缺失。,空字段；不可直接填0,NA_SELF
 snapshot_dyads,last_event_id,string,生成当日最终快照的最后一条当前明确立场或未定事件；不跨天继承。,空字段；不可直接填0,
 snapshot_dyads,last_utterance_id,string,最终事件对应段落。,空字段；不可直接填0,
 snapshot_dyads,last_relation,string,最后一次当前支持、怀疑或未定；空白表示当日没有对应立场。,空字段；不可直接填0,

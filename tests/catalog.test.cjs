@@ -2,6 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const E=require('../dist/engine.js');
+const S=require('../dist/analysis-structure.js');
 const datasetPath=(game,file)=>{const local=path.join(__dirname,`../../outputs/${game}_SNA`,file);return fs.existsSync(local)?local:path.join(__dirname,'../datasets/human',game,file);};
 const window={};const context=vm.createContext({window});
 for(const script of ['data.js','campaign-events.js','catalog.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../dist',script),'utf8'),context);
@@ -10,6 +11,23 @@ test('catalog contains only the four separately scoped human games',()=>{
  assert.deepEqual(games.map(g=>g.game_id),['H1','H3','H6','H8']);assert.ok(games.every(g=>g.category==='human'));
  for(const {game_id,data} of games){assert.equal(data.players.length,12);assert.ok(data.players.every(p=>p.player_id.startsWith(game_id+'-P')));}
 });
+for(const {game_id,data} of games){
+ test(`${game_id}: web and research exports use the same analyzable directions`,()=>{
+  const {snapshot_dyads}=JSON.parse(fs.readFileSync(datasetPath(game_id,'tables.json'),'utf8'));
+  for(const snapshot of S.buildStructure(data)){
+   const rows=snapshot_dyads.filter(row=>row.day===snapshot.day);
+   const expected=rows.filter(row=>row.analysis_known_mask===1);
+   const directions=rows=>rows.map(({source,target})=>`${source}|${target}`).sort();
+   assert.deepEqual(directions(expected),directions(snapshot.pairs),`${game_id} day ${snapshot.day}`);
+   for(const row of rows.filter(row=>row.cell_status==='NA_NO_SPEECH')){
+    assert.equal(row.opportunity_mask,1);
+    assert.equal(row.analysis_known_mask,0);
+    assert.equal(row.support,'');
+    assert.equal(row.suspect,'');
+   }
+  }
+ });
+}
 for(const {game_id,data} of games.slice(1)){
  test(`${game_id}: a same-segment exile does not erase the reported ballot`,()=>{
   const a=JSON.parse(fs.readFileSync(datasetPath(game_id,'annotations.json'),'utf8'));

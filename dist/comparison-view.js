@@ -15,7 +15,9 @@
       ['支持重合度', day => day.overlap?.support], ['怀疑重合度', day => day.overlap?.suspect]
     ]},
     {title: '票前立场与投票的匹配率', metrics: [
-      ['放逐票匹配率', day => day.voteRates.exile], ['选警票匹配率', day => day.voteRates.sheriff]
+      ['匹配任一有效怀疑', day => day.voteRates.exile],
+      ['匹配最近有效怀疑', day => day.voteRates.exileLatest],
+      ['选警票匹配率', day => day.voteRates.sheriff]
     ]}
   ];
   const dyadLabels = {support: '互相支持', suspect: '互相怀疑', mixed: '双向立场相反'};
@@ -125,7 +127,7 @@
     const head = el('thead'), header = el('tr');
     [
       '对局', '白天', '在场人数', '可分析方向', '支持密度', '怀疑密度',
-      '共同方向', '支持重合度', '怀疑重合度', '放逐匹配', '选警匹配'
+      '共同方向', '支持重合度', '怀疑重合度', '放逐匹配（任一）', '放逐匹配（最近）', '选警匹配'
     ].forEach(label => {
       const th = el('th', null, label);
       th.scope = 'col';
@@ -156,10 +158,10 @@
         row.append(el('td', null, day.overlap?.comparableCount ?? '—'));
         const overlapMissing = day.overlap?.available ? '并集为空' : day.overlap ? '不可比较' : '首日';
         row.append(ratioCell(day.overlap?.support, overlapMissing), ratioCell(day.overlap?.suspect, overlapMissing));
-        for (const type of ['exile', 'sheriff']) {
+        for (const type of ['exile', 'exileLatest', 'sheriff']) {
           const metric = day.voteRates[type];
           const cell = ratioCell(metric, metric ? '无可比票' : '无票型');
-          if (metric) cell.append(el('small', 'comparison-count', metric.validVotes + ' 张有效投向'));
+          if (metric && type !== 'exileLatest') cell.append(el('small', 'comparison-count', metric.validVotes + ' 张有效投向'));
           row.append(cell);
         }
         body.append(row);
