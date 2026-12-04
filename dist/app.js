@@ -14,7 +14,7 @@
  const visible={support:true,suspect:true,vote:true};
  let view='replay';
  let basePositions, nodePosition, layoutAnimation;
- let grouped=false, focusGroupId=null, groupFrames=[], evidenceOnly=false;
+ let grouped=false, focusGroupId=null, groupFrames=[], evidenceOnly=true, edgePreview=null;
  let stanceGroups=[], groupChanges, memberships=new Map();
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  function updatePositions(){
@@ -81,11 +81,32 @@
  function reasonLabel(reason){return `共同${words[reason.layer]} ${seat(reason.target)}号`;}
  function groupLabel(group){return group.reasons.map(reasonLabel).join('、');}
  function groupEvidenceIds(group){return new Set(group?.reasons.flatMap(reason=>reason.edges.map(edge=>edge.id)));}
- function graphDisplayEdges(evidenceIds){
+ function graphDisplayEdges(){
    const edges=shownEdges();
-   if(!evidenceOnly)return edges;
-   evidenceIds??=groupEvidenceIds(stanceGroups.find(group=>group.id===focusGroupId));
-   return edges.filter(edge=>evidenceIds.has(edge.id));
+   if(!grouped)return edges;
+   if(focusGroupId&&!evidenceOnly)return edges;
+   const group=stanceGroups.find(item=>item.id===focusGroupId);
+   const evidenceIds=groupEvidenceIds(group);
+   return edges.filter(edge=>{
+     if(edgePreview?.has(edge.id))return true;
+     if(group)return evidenceIds.has(edge.id);
+     if(edge.layer==='vote'||edge.id===selectedEdge)return true;
+     return !selectedEdge&&focus&&relevant(edge);
+   });
+ }
+ function bindEdgePreview(element,edges){
+   if(!grouped||!edges.length)return;
+   const ids=new Set(edges.map(edge=>edge.id));
+   const show=()=>{edgePreview=ids;styleEdges();};
+   const clear=()=>{
+     if(edgePreview!==ids)return;
+     edgePreview=null;
+     styleEdges();
+   };
+   element.addEventListener('pointerenter',show);
+   element.addEventListener('pointerleave',clear);
+   element.addEventListener('focus',show);
+   element.addEventListener('blur',clear);
  }
  function campCode(player){return player.true_camp==='wolf'?'wolf':player.true_camp==='good'?'good':'unknown';}
  function updateGroups(){
@@ -118,9 +139,9 @@
  function renderGroupControls(activeGroup){
    $('#stance-group-controls').hidden=!grouped;
    const evidenceControl=$('#group-evidence-only');
-   if(!activeGroup)evidenceOnly=false;
+   if(!activeGroup)evidenceOnly=true;
    evidenceControl.disabled=!activeGroup;
-   evidenceControl.checked=evidenceOnly;
+   evidenceControl.checked=Boolean(activeGroup)&&evidenceOnly;
    if(!grouped)return;
    const overlapping=[...memberships.values()].filter(value=>value.length>1).length;
    const changes=[];
@@ -181,7 +202,7 @@
      .on('keydown',(event,g)=>keyActivate(event,()=>chooseGroup(g.id)));
    hulls.order();
    hulls.filter(g=>g===activeGroup).raise();
-   const edges=graphDisplayEdges(evidenceIds);
+   const edges=shownEdges();
    const groups=edgeLayer.selectAll('g.edge').data(edges,e=>e.id).join(enter=>{
      const g=enter.append('g').attr('class','edge');
      g.append('path').attr('class','edge-visual');
@@ -240,9 +261,9 @@
    $('#graph-empty .graph-empty-hint').textContent=noDiscussion?'仅记录夜间或终局事件，没有身份立场观测。':'打开关系图层，或拖动时间线查看其他发言。';
    $('#clear-focus').hidden=!focus&&!activeGroup;
    $('#clear-focus').textContent=activeGroup?'取消群组聚焦':'显示所有玩家';
-   $('#focus-summary').textContent=activeGroup?`${groupLabel(activeGroup)} · ${activeGroup.members.length} 位成员${evidenceOnly?` · ${edges.length} 条证据线`:''}`:
+   $('#focus-summary').textContent=activeGroup?`${groupLabel(activeGroup)} · ${activeGroup.members.length} 位成员${evidenceOnly?` · ${evidenceIds.size} 条证据线`:''}`:
      focus?`${name(focus)} · ${edges.filter(relevant).length} 条可见关系`:
-     grouped?'点击轮廓核对成员，点击连线查看原话':'点击玩家聚焦，点击连线查看原话';
+     grouped?'悬停右侧原话或关系条目预览连线':'点击玩家聚焦，点击连线查看原话';
    styleEdges();
    moveGraph(targetPositions,nodes,groups,hulls);
  }
@@ -279,7 +300,11 @@
    });
  }
  function styleEdges(){
-   edgeLayer.selectAll('.edge-visual')
+   const displayed=new Set(graphDisplayEdges().map(edge=>edge.id));
+   edgeLayer.selectAll('g.edge')
+     .attr('display',edge=>displayed.has(edge.id)?null:'none')
+     .classed('is-edge-preview',edge=>Boolean(edgePreview?.has(edge.id)))
+     .select('.edge-visual')
      .attr('opacity',edge=>{
        if (selectedEdge) return edge.id === selectedEdge ? 1 : .075;
        if (focus) return relevant(edge) ? .9 : .045;
@@ -349,7 +374,10 @@
    for(const edge of edges){
      const button=el('button','evidence-item '+edge.layer);const line=el('span','edge-title');
      line.append(el('span','',`${seat(edge.source)}号`),el('span','edge-verb',words[edge.layer]),el('span','',`${seat(edge.target)}号`),el('time','',edge.timestamp));
-     button.append(line,el('small','',quote(edge)));button.addEventListener('click',()=>chooseEdge(edge));list.append(button);
+     button.append(line,el('small','',quote(edge)));
+     bindEdgePreview(button,[edge]);
+     button.addEventListener('click',()=>chooseEdge(edge));
+     list.append(button);
    }parent.append(list);
  }
  function renderInspector(){
@@ -404,12 +432,17 @@
    }else{
      $('#inspector-title').textContent='当前发言';
      const f=current.frame;
+     const now=shownEdges().filter(e=>e.utterance_id===f.utterance_id);
      content.append(speakerCard(f.speaker_id,`${f.timestamp} · ${phases[f.phase]||'公开发言'}`));
      if(!f.speaker_id)content.append(el('p','source-info',`${f.timestamp} · ${f.speaker_kind==='host'?'主持播报':'说话人未确认'}`));
-     content.append(el('div','quote compact',E.quoteForDisplay(f.raw_text,f.utterance_id,reveal,data)));
+     const speech=el('div','quote compact',E.quoteForDisplay(f.raw_text,f.utterance_id,reveal,data));
+     if(grouped&&now.length){
+       speech.tabIndex=0;
+       bindEdgePreview(speech,now);
+     }
+     content.append(speech);
      const si=el('div','source-info',`${f.utterance_id} · 原稿第 ${f.source_line_start} 行`);content.append(si);
      if(f.phase==='last_words')content.append(el('p','notice','遗言可阅读，但不更新此前投票前的关系快照。'));
-     const now=shownEdges().filter(e=>e.utterance_id===f.utterance_id);
      if(now.length)listEdges(content,now,'本段形成的可见关系');
      else content.append(el('p','empty-note',f.phase==='night_result'?'新白天开始，关系已重置。':'本段未形成新的可见连线。下方保留当日此前的最新明确立场。'));
      const recent=shownEdges().filter(e=>e.utterance_id!==f.utterance_id).sort((a,b)=>frameOrder.get(b.utterance_id)-frameOrder.get(a.utterance_id)).slice(0,6);
@@ -440,6 +473,7 @@
  }
  activity.on('click',event=>{const [x]=d3.pointer(event,activity.node());seek(Math.round(scale.invert(x)));});
  function render(){
+   edgePreview=null;
    current=E.stateAt(data,frames,cursor);
    if(selectedEdge&&!shownEdges().some(e=>e.id===selectedEdge))selectedEdge=null;
    $('#day-heading').textContent=`第 ${current.day} 天`;
@@ -509,7 +543,7 @@
    const clone=svg.node().cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','860');clone.setAttribute('height','740');
    const style=document.createElementNS('http://www.w3.org/2000/svg','style');
    style.textContent=':root{'+Array.from(['--bg','--ink','--muted','--primary','--support','--suspect','--vote','--line','--subtle','--dead','--white','--focus']).map(k=>k+':'+getComputedStyle(document.documentElement).getPropertyValue(k)+';').join('')+'}'+Array.from(document.styleSheets).flatMap(s=>{try{return Array.from(s.cssRules).map(r=>r.cssText);}catch{return[];}}).join('\n');
-   clone.insertBefore(style,clone.firstChild);clone.querySelectorAll('.edge-hit').forEach(p=>p.remove());
+   clone.insertBefore(style,clone.firstChild);clone.querySelectorAll('.edge[display="none"], .edge-hit').forEach(p=>p.remove());
    download(`${data.game_id||'H1'}_第${current.day}天_${current.frame.timestamp.replaceAll(':','-')}.svg`,new XMLSerializer().serializeToString(clone),'image/svg+xml;charset=utf-8');toast('已下载当前网络图');
  });
  $('#download-edges').addEventListener('click',()=>{
