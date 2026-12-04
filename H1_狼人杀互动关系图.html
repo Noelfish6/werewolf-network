@@ -315,10 +315,19 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
   stroke-opacity: .95;
   stroke-width: 3;
 }
+.stance-boundary.is-muted:hover, .stance-boundary.is-muted:focus-visible { fill-opacity: .015; stroke-opacity: .55; }
+.is-group-focused .edge-visual { opacity: .16; stroke-width: 1.3; }
+.is-group-focused .is-stance-evidence .edge-visual { opacity: 1; stroke-width: 3.4; }
 .node.no-stance-group:not(.is-out) .seat-disc { fill: var(--surface); }
-.node.stance-member .seat-disc { stroke: var(--primary); stroke-width: 3; }
 .node.stance-joined .seat-disc { stroke: var(--primary); stroke-width: 2.5; }
 .node.stance-left .seat-disc { stroke: var(--muted); stroke-dasharray: 4 3; }
+.node.stance-member .seat-disc {
+  fill: color-mix(in oklab, var(--primary) 11%, var(--bg));
+  stroke: var(--primary);
+  stroke-width: 3.5;
+  stroke-dasharray: none;
+}
+.node.stance-member .player-name { fill: var(--primary); font-weight: 650; }
 .stance-camp-tag { pointer-events: none; color: var(--muted); }
 .stance-camp-tag.good { color: var(--support); }
 .stance-camp-tag.wolf { color: var(--suspect); }
@@ -2180,6 +2189,9 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
      '玩家按共同公开立场聚拢。点击群组轮廓可查看确切成员和证据。':
      '玩家按座位号顺时针排列。选择玩家可以聚焦关系，选择连线可以查看原话。';
    const activeGroup=stanceGroups.find(group=>group.id===focusGroupId);
+   const evidenceIds=new Set(activeGroup?.reasons.flatMap(reason=>reason.edges.map(edge=>edge.id)));
+   const isGroupEvidence=edge=>evidenceIds.has(edge.id);
+   graph.classed('is-group-focused',Boolean(activeGroup));
    const hulls=groupLayer.selectAll('path.stance-boundary').data(stanceGroups,g=>g.id).join('path')
      .attr('class',g=>{
        const firstLayer=g.reasons[0].layer;
@@ -2204,8 +2216,10 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
        .on('pointerleave',()=>styleEdges());
      g.append('title');return g;
    });
+   groups.classed('is-stance-evidence',isGroupEvidence);
+   groups.filter(isGroupEvidence).raise();
    groups.select('.edge-visual').attr('stroke',e=>colors[e.layer]).attr('stroke-dasharray',e=>e.layer==='suspect'?'6 5':e.layer==='vote'?'1 5':null).attr('marker-end',e=>'url(#arrow-'+e.layer+')');
-   groups.select('.edge-hit').attr('tabindex',e=>focus&&relevant(e)?0:-1).attr('aria-label',e=>`${seat(e.source)}号${words[e.layer]}${seat(e.target)}号，${e.timestamp}，查看原话`);
+   groups.select('.edge-hit').attr('tabindex',e=>isGroupEvidence(e)||(focus&&relevant(e))?0:-1).attr('aria-label',e=>`${seat(e.source)}号${words[e.layer]}${seat(e.target)}号，${e.timestamp}，查看原话`);
    groups.select('title').text(e=>`${name(e.source)} ${words[e.layer]} ${name(e.target)}\n${e.timestamp}：${quote(e)}`);
    const nodes=nodeLayer.selectAll('g.node').data(data.players,p=>p.player_id).join(enter=>{
      const g=enter.append('g').attr('class','node').attr('role','button').attr('tabindex',0)

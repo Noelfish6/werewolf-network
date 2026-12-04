@@ -134,6 +134,9 @@
      '玩家按共同公开立场聚拢。点击群组轮廓可查看确切成员和证据。':
      '玩家按座位号顺时针排列。选择玩家可以聚焦关系，选择连线可以查看原话。';
    const activeGroup=stanceGroups.find(group=>group.id===focusGroupId);
+   const evidenceIds=new Set(activeGroup?.reasons.flatMap(reason=>reason.edges.map(edge=>edge.id)));
+   const isGroupEvidence=edge=>evidenceIds.has(edge.id);
+   graph.classed('is-group-focused',Boolean(activeGroup));
    const hulls=groupLayer.selectAll('path.stance-boundary').data(stanceGroups,g=>g.id).join('path')
      .attr('class',g=>{
        const firstLayer=g.reasons[0].layer;
@@ -158,8 +161,10 @@
        .on('pointerleave',()=>styleEdges());
      g.append('title');return g;
    });
+   groups.classed('is-stance-evidence',isGroupEvidence);
+   groups.filter(isGroupEvidence).raise();
    groups.select('.edge-visual').attr('stroke',e=>colors[e.layer]).attr('stroke-dasharray',e=>e.layer==='suspect'?'6 5':e.layer==='vote'?'1 5':null).attr('marker-end',e=>'url(#arrow-'+e.layer+')');
-   groups.select('.edge-hit').attr('tabindex',e=>focus&&relevant(e)?0:-1).attr('aria-label',e=>`${seat(e.source)}号${words[e.layer]}${seat(e.target)}号，${e.timestamp}，查看原话`);
+   groups.select('.edge-hit').attr('tabindex',e=>isGroupEvidence(e)||(focus&&relevant(e))?0:-1).attr('aria-label',e=>`${seat(e.source)}号${words[e.layer]}${seat(e.target)}号，${e.timestamp}，查看原话`);
    groups.select('title').text(e=>`${name(e.source)} ${words[e.layer]} ${name(e.target)}\n${e.timestamp}：${quote(e)}`);
    const nodes=nodeLayer.selectAll('g.node').data(data.players,p=>p.player_id).join(enter=>{
      const g=enter.append('g').attr('class','node').attr('role','button').attr('tabindex',0)

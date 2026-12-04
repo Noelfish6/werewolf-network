@@ -290,10 +290,19 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
   stroke-opacity: .95;
   stroke-width: 3;
 }
+.stance-boundary.is-muted:hover, .stance-boundary.is-muted:focus-visible { fill-opacity: .015; stroke-opacity: .55; }
+.is-group-focused .edge-visual { opacity: .16; stroke-width: 1.3; }
+.is-group-focused .is-stance-evidence .edge-visual { opacity: 1; stroke-width: 3.4; }
 .node.no-stance-group:not(.is-out) .seat-disc { fill: var(--surface); }
-.node.stance-member .seat-disc { stroke: var(--primary); stroke-width: 3; }
 .node.stance-joined .seat-disc { stroke: var(--primary); stroke-width: 2.5; }
 .node.stance-left .seat-disc { stroke: var(--muted); stroke-dasharray: 4 3; }
+.node.stance-member .seat-disc {
+  fill: color-mix(in oklab, var(--primary) 11%, var(--bg));
+  stroke: var(--primary);
+  stroke-width: 3.5;
+  stroke-dasharray: none;
+}
+.node.stance-member .player-name { fill: var(--primary); font-weight: 650; }
 .stance-camp-tag { pointer-events: none; color: var(--muted); }
 .stance-camp-tag.good { color: var(--support); }
 .stance-camp-tag.wolf { color: var(--suspect); }
