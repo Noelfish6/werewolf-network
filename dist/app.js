@@ -201,7 +201,6 @@
      const g=enter.append('g').attr('class','node').attr('role','button').attr('tabindex',0)
        .on('click',(event,p)=>{event.stopPropagation();choosePlayer(p.player_id);})
        .on('keydown',(event,p)=>keyActivate(event,()=>choosePlayer(p.player_id)));
-     g.append('circle').attr('class','speaker-halo').attr('r',32);
      g.append('circle').attr('class','seat-disc').attr('r',24);
      g.append('text').attr('class','seat-number').text(p=>p.seat);
      g.append('text').attr('class','player-name');g.append('text').attr('class','role-label');g.append('text').attr('class','campaign-label');
@@ -212,16 +211,17 @@
      out.append('circle').attr('class','out-mark').attr('r',7);out.append('path').attr('class','out-cross').attr('d','M-2.5,-2.5 L2.5,2.5 M-2.5,2.5 L2.5,-2.5');
      g.append('title');return g;
    });
+   const isSpeaking=p=>p.player_id===current.frame.speaker_id;
    nodes.classed('selected',p=>p.player_id===focus).classed('is-out',p=>current.out.has(p.player_id))
+     .classed('is-speaking',isSpeaking)
      .classed('no-stance-group',p=>grouped&&!memberships.has(p.player_id))
      .classed('stance-member',p=>Boolean(activeGroup?.members.includes(p.player_id)))
      .classed('stance-joined',p=>Boolean(groupChanges?.joined.has(p.player_id)))
      .classed('stance-left',p=>Boolean(groupChanges?.left.has(p.player_id)))
      .attr('aria-pressed',p=>String(p.player_id===focus))
-     .attr('aria-label',p=>name(p.player_id)+(campaignLabel(p.player_id)?'，'+campaignLabel(p.player_id):'')+
+     .attr('aria-label',p=>name(p.player_id)+(isSpeaking(p)?'，当前发言':'')+(campaignLabel(p.player_id)?'，'+campaignLabel(p.player_id):'')+
        (current.out.has(p.player_id)?'，已出局':'')+(grouped?`，${memberships.get(p.player_id)?.length||0}个群组`:'')+
        (reveal?'，'+E.roleLabel(p,true):'')+'，聚焦关系');
-   nodes.select('.speaker-halo').attr('visibility',p=>p.player_id===current.frame.speaker_id?'visible':'hidden');
    nodes.select('.out-indicator').attr('visibility',p=>current.out.has(p.player_id)?'visible':'hidden');
    nodes.select('.player-name').attr('x',p=>labelPosition(p).x).attr('y',p=>labelPosition(p).y).attr('text-anchor',p=>labelPosition(p).anchor).text(p=>p.display_name);
    nodes.select('.role-label').attr('x',p=>labelPosition(p).x).attr('y',p=>labelPosition(p).y+(labelPosition(p).y>20&&campaignLabel(p.player_id)?35:15)).attr('text-anchor',p=>labelPosition(p).anchor).text(p=>E.roleLabel(p,reveal&&!grouped));
@@ -229,7 +229,7 @@
    const campTags=nodes.select('.stance-camp-tag').attr('visibility',grouped&&reveal?'visible':'hidden')
      .attr('class',p=>`stance-camp-tag ${campCode(p)}${p.camp_status==='confirmed'?' confirmed':''}`);
    campTags.select('text').text(p=>grouped&&reveal?({good:'好',wolf:'狼',unknown:'?'})[campCode(p)]:'');
-   nodes.select('title').text(p=>name(p.player_id)+(campaignLabel(p.player_id)?' · '+campaignLabel(p.player_id):'')+(current.out.has(p.player_id)?' · 已出局':'')+(reveal?'\n'+E.roleLabel(p,true):''));
+   nodes.select('title').text(p=>name(p.player_id)+(isSpeaking(p)?' · 当前发言':'')+(campaignLabel(p.player_id)?' · '+campaignLabel(p.player_id):'')+(current.out.has(p.player_id)?' · 已出局':'')+(reveal?'\n'+E.roleLabel(p,true):''));
    center.select('.center-label').text(`第 ${current.day} 天`);
    center.select('.center-subtitle').text(`${12-current.out.size} 人在场`);
    const hasVisibleEdges=edges.some(relevant);
