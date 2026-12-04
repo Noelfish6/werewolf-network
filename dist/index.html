@@ -14,7 +14,6 @@
  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5v14M17 5v14" stroke="currentColor" stroke-width="4"/></symbol>
  <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6M5 5v14"/></symbol>
  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6M19 5v14"/></symbol>
- <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 9a8 8 0 1 1 0 7M4 3v6h6"/></symbol>
  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 10v7m0-11v1"/></symbol>
@@ -43,10 +42,10 @@
      <label class="layer-control suspect"><input id="layer-suspect" type="checkbox" checked aria-label="显示怀疑关系"><span class="line-key"></span><span>怀疑</span><b id="suspect-count">0</b></label>
      <label class="layer-control vote"><input id="layer-vote" type="checkbox" checked aria-label="显示投票关系"><span class="line-key"></span><span id="vote-label">投票</span><b id="vote-count">0</b></label>
     </fieldset>
-    <div class="canvas-actions"><button id="reset-view" class="icon-button" aria-label="重置图形视图" title="重置图形视图"><svg class="icon"><use href="#i-reset"/></svg></button><button id="export-svg" class="icon-button" aria-label="下载当前网络图" title="下载 SVG 网络图"><svg class="icon"><use href="#i-download"/></svg></button></div>
+    <button id="export-svg" class="icon-button" aria-label="下载当前网络图" title="下载 SVG 网络图"><svg class="icon"><use href="#i-download"/></svg></button>
    </div>
    <div class="graph-wrap"><svg id="network" viewBox="0 0 860 740" role="group" aria-label="12位玩家的有向关系网络，节点可用键盘选择"><title>狼人杀关系网络</title><desc id="network-description">玩家按座位号顺时针排列。选择玩家可以聚焦关系，选择连线可以查看原话。</desc></svg><div id="graph-empty" class="graph-empty" hidden><div class="graph-empty-line"><span class="graph-empty-title">当前没有可见连线</span></div><div class="graph-empty-line"><span class="graph-empty-hint">打开关系图层，或拖动时间线查看其他发言。</span></div></div></div>
-   <div class="graph-footer"><span id="focus-summary">点击玩家聚焦，点击连线查看原话</span><button id="clear-focus" class="text-button" hidden>显示所有玩家</button><span class="graph-hint">滚轮缩放 · 拖动平移</span></div>
+   <div class="graph-footer"><span id="focus-summary">点击玩家聚焦，点击连线查看原话</span><button id="clear-focus" class="text-button" hidden>显示所有玩家</button></div>
   </section>
   <aside class="inspector" aria-label="群组、发言与关系证据">
    <section id="stance-group-controls" class="stance-group-controls" aria-labelledby="stance-group-title" hidden>

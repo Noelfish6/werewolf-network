@@ -43,8 +43,6 @@
  center.append('text').attr('class','center-label').attr('x',430).attr('y',367);
  center.append('text').attr('class','center-subtitle').attr('x',430).attr('y',387);
  const nodeLayer=graph.append('g').attr('class','nodes');
- const zoom=d3.zoom().scaleExtent([.65,2.5]).on('zoom',event=>graph.attr('transform',event.transform));
- svg.call(zoom).on('dblclick.zoom',null);
 
  function name(id){const p=playerById.get(id);return p?`${p.seat}号 · ${p.display_name}`:'未识别玩家';}
  function seat(id){return playerById.get(id)?.seat||'?';}
@@ -576,7 +574,6 @@
  $('#reveal-roles').addEventListener('change',event=>{reveal=event.target.checked;render();});
  $('#clear-focus').addEventListener('click',()=>{focus=null;selectedEdge=null;focusGroupId=null;render();});
  $('#clear-edge').addEventListener('click',()=>{focus=null;selectedEdge=null;focusGroupId=null;render();});
- $('#reset-view').addEventListener('click',()=>{svg.call(zoom.transform,d3.zoomIdentity);});
  svg.on('click.clear',event=>{if(event.target===svg.node()){focus=null;selectedEdge=null;focusGroupId=null;render();}});
  document.addEventListener('keydown',event=>{
    if(view!=='replay'||event.target.closest('input,select,textarea,button,summary,[role="button"],dialog')||$('#method-dialog').open)return;
@@ -607,7 +604,7 @@
    frameIndex=new Map(frames.map((f,i)=>[f.utterance_id,i]));frameOrder=new Map(data.utterances.map(u=>[u.utterance_id,Number(u.utterance_order)]));
    cursor=E.snapshotIndex(frames,1,data);focus=null;selectedEdge=null;reveal=false;$('#reveal-roles').checked=false;$('#campaign-details').open=false;
    selector.value=id;$('#game-tag').textContent=id;$('#game-meta').textContent=`${data.players.length} 位玩家 · ${new Set(frames.map(f=>Number(f.day))).size} 个白天`;
-   updatePositions();svg.call(zoom.transform,d3.zoomIdentity);rebuildTimeline();render();
+   updatePositions();rebuildTimeline();render();
    if(view==='analysis')analysis.setGame(data,frames,current.day);
  }
  function showView(next){
