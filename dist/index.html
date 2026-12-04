@@ -27,6 +27,7 @@
  <nav class="view-navigation" aria-label="工作区">
   <button type="button" id="show-replay" aria-pressed="true" aria-controls="replay-view">关系回放</button>
   <button type="button" id="show-analysis" aria-pressed="false" aria-controls="analysis-view">数据分析</button>
+  <button type="button" id="show-comparison" aria-pressed="false" aria-controls="comparison-view">跨局比较</button>
  </nav>
  <div id="replay-view">
  <div class="workspace">
@@ -97,6 +98,28 @@
    <div id="analysis-method-content"></div>
   </details>
  </section>
+ <section id="comparison-view" aria-labelledby="comparison-title" hidden>
+  <header class="analysis-heading">
+   <div><h2 id="comparison-title" tabindex="-1">跨局比较</h2><p class="comparison-context">四局人类对局 · 按对局内的白天序号对齐</p></div>
+   <button type="button" id="comparison-show-table" class="analysis-button">查看逐日人数和分母</button>
+  </header>
+  <ul id="comparison-legend" class="comparison-legend" aria-label="对局图例"></ul>
+  <div id="comparison-charts"></div>
+  <section class="comparison-detail" aria-labelledby="comparison-table-title">
+   <h3 id="comparison-table-title" tabindex="-1">逐日人数和分母</h3>
+   <p class="analysis-note">在场人数取自每日快照。点击白天可打开该局的分析明细。</p>
+   <div id="comparison-table"></div>
+  </section>
+  <details class="analysis-method">
+   <summary>比较口径</summary>
+   <div class="comparison-method">
+    <p>支持、怀疑密度使用每日快照的明确边数 ÷ 可分析方向数。</p>
+    <p>重合度比较相邻白天，只纳入两天均可分析的方向。同层边的交集 ÷ 并集记为 Jaccard 重合度，标在后一个白天。</p>
+    <p>放逐票的分母为票前仍有明确怀疑对象的有效投向，分子为实际投给这些对象的票。选警票的分母为投向有明确票前立场的有效选警票，分子为投给支持对象的票。同一天同一票型有多轮时，先加总票数，再计算比例。</p>
+    <p>图表在缺少可计算值的白天留空。对局进展不同，同一白天序号可能对应不同的在场人数和可分析机会。</p>
+   </div>
+  </details>
+ </section>
 </main>
 <dialog id="method-dialog" aria-labelledby="method-title"><div class="dialog-heading"><h2 id="method-title">怎样阅读这张图</h2><button id="close-method" class="icon-button" aria-label="关闭说明"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="method-content">
  <p><strong>圆周是固定座位。</strong>箭头从发言者指向评价对象。绿实线表示认可好人身份，红虚线表示怀疑身份，蓝点线表示实际投票。</p>
@@ -109,6 +132,6 @@
  <a href="https://d3js.org/getting-started" target="_blank" rel="noreferrer">使用 D3.js 构建</a>
  </div></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="vendor/d3.v7.min.js"></script><script src="data.js"></script><script src="campaign-events.js"></script><script src="catalog.js"></script><script src="engine.js"></script><script src="analysis-structure.js"></script><script src="analysis-changes.js"></script><script src="analysis-ballots.js"></script><script src="analysis-view.js"></script><script src="app.js"></script>
+<script src="vendor/d3.v7.min.js"></script><script src="data.js"></script><script src="campaign-events.js"></script><script src="catalog.js"></script><script src="engine.js"></script><script src="analysis-structure.js"></script><script src="analysis-changes.js"></script><script src="analysis-ballots.js"></script><script src="analysis-comparison.js"></script><script src="analysis-view.js"></script><script src="comparison-view.js"></script><script src="app.js"></script>
 </body>
 </html>

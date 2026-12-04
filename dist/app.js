@@ -292,8 +292,13 @@
    pause();view=next;
    $('#analysis-view').hidden=next!=='analysis';
    $('#replay-view').hidden=next!=='replay';
-   $('#show-analysis').setAttribute('aria-pressed',String(next==='analysis'));
-   $('#show-replay').setAttribute('aria-pressed',String(next==='replay'));
+   $('#comparison-view').hidden=next!=='comparison';
+   for(const panel of ['replay','analysis','comparison']){
+     $('#show-'+panel).setAttribute('aria-pressed',String(next===panel));
+   }
+   for(const item of [selector.closest('.game-picker'),$('#game-tag'),$('#game-meta')]){
+     item.hidden=next==='comparison';
+   }
  }
  const analysis=window.AnalysisView.create({
    onDay(day){
@@ -327,11 +332,24 @@
    },
    download,toast
  });
- $('#show-analysis').addEventListener('click',()=>{
+ function openAnalysis(){
    showView('analysis');
    analysis.setGame(data,frames,current.day);
    $('#analysis-title').focus();
- });
+ }
+ const comparison=window.ComparisonView.create({games,onDay(id,day,index){
+   if(selector.value!==id)selectGame(id);
+   focus=null;
+   seek(index??E.snapshotIndex(frames,day,data));
+   openAnalysis();
+ }});
+ function openComparison(){
+   showView('comparison');
+   comparison.render();
+   $('#comparison-title').focus();
+ }
+ $('#show-analysis').addEventListener('click',openAnalysis);
+ $('#show-comparison').addEventListener('click',openComparison);
  $('#show-replay').addEventListener('click',()=>{
    showView('replay');
    render();
@@ -340,4 +358,5 @@
  const narrow=window.matchMedia('(max-width:800px)');
  const resizeCanvas=()=>svg.attr('viewBox',narrow.matches?'80 10 700 730':'0 0 860 740');
  narrow.addEventListener('change',resizeCanvas);resizeCanvas();
+ if(window.location.hash==='#comparison')openComparison();
 })();
