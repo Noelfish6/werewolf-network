@@ -15,7 +15,7 @@
  let view='replay';
  let basePositions, nodePosition, layoutAnimation;
  let grouped=false, focusGroupId=null, groupFrames=[], evidenceOnly=true, edgePreview=null;
- let hoveredGroupButton=null, keyboardGroupButton=null;
+ let hoveredGroupControl=null, keyboardGroupControl=null;
  let stanceGroups=[], groupChanges, memberships=new Map();
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  function updatePositions(){
@@ -144,8 +144,8 @@
    evidenceControl.disabled=!activeGroup;
    evidenceControl.checked=Boolean(activeGroup)&&evidenceOnly;
    if(!grouped){
-     hoveredGroupButton=null;
-     keyboardGroupButton=null;
+     hoveredGroupControl=null;
+     keyboardGroupControl=null;
      return;
    }
    const overlapping=[...memberships.values()].filter(value=>value.length>1).length;
@@ -168,37 +168,52 @@
        .text(visible[layer]?'暂无群组':'图层已关闭');
      category.select('.stance-group-list').selectAll('button').data(entries,d=>d.group.id).join('button')
        .attr('type','button').attr('class','stance-group-button')
+       .attr('data-group-id',({group})=>group.id)
        .attr('aria-pressed',({group})=>String(group.id===focusGroupId))
        .attr('aria-label',({group})=>`${groupLabel(group)}，${group.members.length} 人`)
        .text(({group,targets,mixed})=>`${targets.join('、')} · ${group.members.length} 人${mixed?' · '+mixedLabel:''}`)
-       .on('pointerenter',event=>{
-         if(event.pointerType==='touch')return;
-         hoveredGroupButton=event.currentTarget;
-         styleGroupOutlines();
-       })
-       .on('pointerleave',event=>{
-         if(hoveredGroupButton!==event.currentTarget)return;
-         hoveredGroupButton=null;
-         styleGroupOutlines();
-       })
-       .on('focus',event=>{
-         if(!event.currentTarget.matches(':focus-visible'))return;
-         keyboardGroupButton=event.currentTarget;
-         styleGroupOutlines();
-       })
-       .on('blur',event=>{
-         if(keyboardGroupButton!==event.currentTarget)return;
-         keyboardGroupButton=null;
-         styleGroupOutlines();
-       })
+       .call(bindGroupPreview)
        .on('click',(_,d)=>chooseGroup(d.group.id,{scrollToEvidence:false}));
    });
  }
- function styleGroupOutlines(hulls=groupLayer.selectAll('path.stance-boundary').data(stanceGroups,g=>g.id)){
-   const button=[hoveredGroupButton,keyboardGroupButton].find(item=>item?.isConnected);
-   const previewId=button?d3.select(button).datum().group.id:null;
+ function bindGroupPreview(controls){
+   controls.on('pointerenter',event=>{
+     if(event.pointerType==='touch')return;
+     hoveredGroupControl=event.currentTarget;
+     styleGroupPreview();
+   }).on('pointerleave',event=>{
+     if(hoveredGroupControl!==event.currentTarget)return;
+     hoveredGroupControl=null;
+     styleGroupPreview();
+   }).on('focus',event=>{
+     if(!event.currentTarget.matches(':focus-visible'))return;
+     keyboardGroupControl=event.currentTarget;
+     styleGroupPreview();
+   }).on('blur',event=>{
+     if(keyboardGroupControl!==event.currentTarget)return;
+     keyboardGroupControl=null;
+     styleGroupPreview();
+   });
+ }
+ function styleGroupPreview(hulls=groupLayer.selectAll('path.stance-boundary').data(stanceGroups,g=>g.id)){
+   const control=[hoveredGroupControl,keyboardGroupControl].find(item=>item?.isConnected);
+   const previewId=control?.getAttribute('data-group-id');
    groupLayer.classed('has-outline-preview',Boolean(previewId));
-   hulls.order().classed('is-outline-preview',g=>g.id===previewId);
+   hulls.classed('is-outline-preview',g=>g.id===previewId);
+   const buttons=d3.selectAll('.stance-group-list .stance-group-button')
+     .classed('is-group-preview',({group})=>group.id===previewId);
+   // Keep the hovered outline under the pointer in its existing hit order.
+   if(control?.matches('path.stance-boundary')){
+     const button=buttons.filter(({group})=>group.id===previewId).node();
+     const list=button?.closest('.stance-group-categories');
+     if(list&&list.scrollHeight>list.clientHeight){
+       const row=button.getBoundingClientRect(), bounds=list.getBoundingClientRect();
+       if(row.top<bounds.top)list.scrollTop+=row.top-bounds.top;
+       else if(row.bottom>bounds.bottom)list.scrollTop+=row.bottom-bounds.bottom;
+     }
+     return;
+   }
+   hulls.order();
    hulls.filter(g=>g.id===focusGroupId).raise();
    if(previewId)hulls.filter(g=>g.id===previewId).raise();
  }
@@ -217,7 +232,7 @@
    renderGroupControls(activeGroup);
    orbit.attr('visibility',grouped?'hidden':'visible');
    $('#network-description').textContent=grouped?
-     '玩家按共同公开立场聚拢。点击群组轮廓可查看确切成员和证据。':
+     '玩家按共同公开立场聚拢。群组轮廓和右侧群组按钮可互相预览，点击可查看成员和证据。':
      '玩家按座位号顺时针排列。选择玩家可以聚焦关系，选择连线可以查看原话。';
    const evidenceIds=groupEvidenceIds(activeGroup);
    const isGroupEvidence=edge=>evidenceIds.has(edge.id);
@@ -229,11 +244,12 @@
        return `stance-boundary ${tone}`+(g.id===focusGroupId?' is-active':'')+
          (groupChanges?.changedGroupIds.has(g.id)?' has-changed':'')+(activeGroup&&g!==activeGroup?' is-muted':'');
      })
-     .attr('role','button').attr('tabindex',0).attr('aria-pressed',g=>String(g.id===focusGroupId))
+     .attr('role','button').attr('tabindex',0).attr('data-group-id',g=>g.id).attr('aria-pressed',g=>String(g.id===focusGroupId))
      .attr('aria-label',g=>`${groupLabel(g)}，${g.members.length}人，查看群组证据`)
+     .call(bindGroupPreview)
      .on('click',(event,g)=>{event.stopPropagation();chooseGroup(g.id);})
      .on('keydown',(event,g)=>keyActivate(event,()=>chooseGroup(g.id)));
-   styleGroupOutlines(hulls);
+   styleGroupPreview(hulls);
    const edges=shownEdges();
    const groups=edgeLayer.selectAll('g.edge').data(edges,e=>e.id).join(enter=>{
      const g=enter.append('g').attr('class','edge');

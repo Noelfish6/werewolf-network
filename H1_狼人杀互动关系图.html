@@ -265,8 +265,9 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
   gap: 3px 14px;
 }
 .stance-group-controls {
-  margin: 5px 0 2px;
-  padding: 8px 0 9px;
+  flex: 0 0 auto;
+  margin-bottom: 14px;
+  padding: 8px 0;
   border-block: 1px solid var(--line);
   font-size: 12px;
 }
@@ -274,26 +275,31 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 3px 10px;
-  margin-bottom: 7px;
+  gap: 2px 8px;
+  margin-bottom: 4px;
 }
 .stance-group-heading h3 { font-size: 12px; font-weight: 650; }
 #stance-group-summary { color: var(--muted); }
-.stance-evidence-control { margin-inline-start: auto; padding-top: 0; }
+.stance-evidence-control { min-height: 28px; padding-top: 0; }
 .stance-evidence-control input { margin: 0; }
 .stance-evidence-control:has(input:disabled) { color: var(--muted); cursor: default; }
-.stance-group-category { display: flex; align-items: baseline; gap: 8px; min-height: 28px; }
-.stance-group-category + .stance-group-category { margin-top: 5px; }
+.stance-group-categories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+  max-height: clamp(132px, 24vh, 192px);
+  overflow-y: auto;
+  padding: 3px;
+  scrollbar-width: thin;
+}
+.stance-group-category { display: grid; gap: 5px; min-width: 0; }
 .stance-group-label {
   display: flex;
-  flex: 0 0 76px;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 3px;
-  padding-left: 6px;
-  border-left: 2px solid var(--layer);
+  gap: 2px 6px;
   color: var(--layer);
-  white-space: nowrap;
 }
 .stance-group-count { font-size: 11px; font-variant-numeric: tabular-nums; }
 .stance-group-count, .stance-group-empty { color: var(--muted); }
@@ -310,7 +316,19 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
 }
 .stance-group-button small { display: block; color: var(--muted); }
 .stance-group-button[aria-pressed="true"] { background: var(--subtle); border-color: var(--primary); }
-.stance-group-list .stance-group-button { min-height: 28px; color: var(--ink); }
+.stance-group-list .stance-group-button {
+  min-height: 32px;
+  max-width: 100%;
+  color: var(--ink);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.stance-group-list .stance-group-button:focus-visible { outline-width: 2px; outline-offset: 1px; }
+.stance-group-list .stance-group-button.is-group-preview:not([aria-pressed="true"]) {
+  background: color-mix(in oklab, var(--layer) 6%, var(--bg));
+  border-color: var(--layer);
+  border-style: dashed;
+}
 .stance-group-list .stance-group-button[aria-pressed="true"] {
   background: color-mix(in oklab, var(--layer) 10%, var(--bg));
   border-color: var(--layer);
@@ -367,8 +385,7 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
 @media(max-width: 540px) {
   .graph-heading { flex-wrap: wrap; }
   .graph-view-controls { justify-content: flex-start; }
-  .stance-evidence-control { margin-inline-start: 0; }
-  .stance-group-list .stance-group-button { min-height: 32px; }
+  .stance-group-list .stance-group-button { min-height: 36px; }
   .stance-camp-tag text { font-size: 14px; }
 }
 
@@ -411,25 +428,27 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
     </fieldset>
     <div class="canvas-actions"><button id="reset-view" class="icon-button" aria-label="重置图形视图" title="重置图形视图"><svg class="icon"><use href="#i-reset"/></svg></button><button id="export-svg" class="icon-button" aria-label="下载当前网络图" title="下载 SVG 网络图"><svg class="icon"><use href="#i-download"/></svg></button></div>
    </div>
+   <div class="graph-wrap"><svg id="network" viewBox="0 0 860 740" role="group" aria-label="12位玩家的有向关系网络，节点可用键盘选择"><title>狼人杀关系网络</title><desc id="network-description">玩家按座位号顺时针排列。选择玩家可以聚焦关系，选择连线可以查看原话。</desc></svg><div id="graph-empty" class="graph-empty" hidden><div class="graph-empty-line"><span class="graph-empty-title">当前没有可见连线</span></div><div class="graph-empty-line"><span class="graph-empty-hint">打开关系图层，或拖动时间线查看其他发言。</span></div></div></div>
+   <div class="graph-footer"><span id="focus-summary">点击玩家聚焦，点击连线查看原话</span><button id="clear-focus" class="text-button" hidden>显示所有玩家</button><span class="graph-hint">滚轮缩放 · 拖动平移</span></div>
+  </section>
+  <aside class="inspector" aria-label="群组、发言与关系证据">
+   <div class="inspector-heading"><h2 id="inspector-title" tabindex="-1">当前发言</h2><button id="return-dyads" class="text-button" hidden>返回双向立场</button><button id="clear-edge" class="icon-button" aria-label="返回当前发言" hidden><svg class="icon"><use href="#i-close"/></svg></button></div>
    <section id="stance-group-controls" class="stance-group-controls" aria-labelledby="stance-group-title" hidden>
     <div class="stance-group-heading">
      <h3 id="stance-group-title">当前群组</h3><span id="stance-group-summary"></span>
      <label class="reveal-control stance-evidence-control"><input type="checkbox" id="group-evidence-only" disabled><span>只看本团证据线</span></label>
     </div>
-    <div class="stance-group-category support" data-stance-layer="support" role="group" aria-labelledby="stance-support-label">
-     <div class="stance-group-label"><strong id="stance-support-label">支持团</strong><span class="stance-group-count"></span></div>
-     <div class="stance-group-list"></div><span class="stance-group-empty" hidden></span>
-    </div>
-    <div class="stance-group-category suspect" data-stance-layer="suspect" role="group" aria-labelledby="stance-suspect-label">
-     <div class="stance-group-label"><strong id="stance-suspect-label">怀疑团</strong><span class="stance-group-count"></span></div>
-     <div class="stance-group-list"></div><span class="stance-group-empty" hidden></span>
+    <div class="stance-group-categories">
+     <div class="stance-group-category support" data-stance-layer="support" role="group" aria-labelledby="stance-support-label">
+      <div class="stance-group-label"><strong id="stance-support-label">支持团</strong><span class="stance-group-count"></span></div>
+      <div class="stance-group-list"></div><span class="stance-group-empty" hidden></span>
+     </div>
+     <div class="stance-group-category suspect" data-stance-layer="suspect" role="group" aria-labelledby="stance-suspect-label">
+      <div class="stance-group-label"><strong id="stance-suspect-label">怀疑团</strong><span class="stance-group-count"></span></div>
+      <div class="stance-group-list"></div><span class="stance-group-empty" hidden></span>
+     </div>
     </div>
    </section>
-   <div class="graph-wrap"><svg id="network" viewBox="0 0 860 740" role="group" aria-label="12位玩家的有向关系网络，节点可用键盘选择"><title>狼人杀关系网络</title><desc id="network-description">玩家按座位号顺时针排列。选择玩家可以聚焦关系，选择连线可以查看原话。</desc></svg><div id="graph-empty" class="graph-empty" hidden><div class="graph-empty-line"><span class="graph-empty-title">当前没有可见连线</span></div><div class="graph-empty-line"><span class="graph-empty-hint">打开关系图层，或拖动时间线查看其他发言。</span></div></div></div>
-   <div class="graph-footer"><span id="focus-summary">点击玩家聚焦，点击连线查看原话</span><button id="clear-focus" class="text-button" hidden>显示所有玩家</button><span class="graph-hint">滚轮缩放 · 拖动平移</span></div>
-  </section>
-  <aside class="inspector" aria-label="发言与关系证据">
-   <div class="inspector-heading"><h2 id="inspector-title" tabindex="-1">当前发言</h2><button id="return-dyads" class="text-button" hidden>返回双向立场</button><button id="clear-edge" class="icon-button" aria-label="返回当前发言" hidden><svg class="icon"><use href="#i-close"/></svg></button></div>
    <div id="inspector-content" class="inspector-content"></div>
   </aside>
  </div>
@@ -2112,7 +2131,7 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
  let view='replay';
  let basePositions, nodePosition, layoutAnimation;
  let grouped=false, focusGroupId=null, groupFrames=[], evidenceOnly=true, edgePreview=null;
- let hoveredGroupButton=null, keyboardGroupButton=null;
+ let hoveredGroupControl=null, keyboardGroupControl=null;
  let stanceGroups=[], groupChanges, memberships=new Map();
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  function updatePositions(){
@@ -2241,8 +2260,8 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
    evidenceControl.disabled=!activeGroup;
    evidenceControl.checked=Boolean(activeGroup)&&evidenceOnly;
    if(!grouped){
-     hoveredGroupButton=null;
-     keyboardGroupButton=null;
+     hoveredGroupControl=null;
+     keyboardGroupControl=null;
      return;
    }
    const overlapping=[...memberships.values()].filter(value=>value.length>1).length;
@@ -2265,37 +2284,52 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
        .text(visible[layer]?'暂无群组':'图层已关闭');
      category.select('.stance-group-list').selectAll('button').data(entries,d=>d.group.id).join('button')
        .attr('type','button').attr('class','stance-group-button')
+       .attr('data-group-id',({group})=>group.id)
        .attr('aria-pressed',({group})=>String(group.id===focusGroupId))
        .attr('aria-label',({group})=>`${groupLabel(group)}，${group.members.length} 人`)
        .text(({group,targets,mixed})=>`${targets.join('、')} · ${group.members.length} 人${mixed?' · '+mixedLabel:''}`)
-       .on('pointerenter',event=>{
-         if(event.pointerType==='touch')return;
-         hoveredGroupButton=event.currentTarget;
-         styleGroupOutlines();
-       })
-       .on('pointerleave',event=>{
-         if(hoveredGroupButton!==event.currentTarget)return;
-         hoveredGroupButton=null;
-         styleGroupOutlines();
-       })
-       .on('focus',event=>{
-         if(!event.currentTarget.matches(':focus-visible'))return;
-         keyboardGroupButton=event.currentTarget;
-         styleGroupOutlines();
-       })
-       .on('blur',event=>{
-         if(keyboardGroupButton!==event.currentTarget)return;
-         keyboardGroupButton=null;
-         styleGroupOutlines();
-       })
+       .call(bindGroupPreview)
        .on('click',(_,d)=>chooseGroup(d.group.id,{scrollToEvidence:false}));
    });
  }
- function styleGroupOutlines(hulls=groupLayer.selectAll('path.stance-boundary').data(stanceGroups,g=>g.id)){
-   const button=[hoveredGroupButton,keyboardGroupButton].find(item=>item?.isConnected);
-   const previewId=button?d3.select(button).datum().group.id:null;
+ function bindGroupPreview(controls){
+   controls.on('pointerenter',event=>{
+     if(event.pointerType==='touch')return;
+     hoveredGroupControl=event.currentTarget;
+     styleGroupPreview();
+   }).on('pointerleave',event=>{
+     if(hoveredGroupControl!==event.currentTarget)return;
+     hoveredGroupControl=null;
+     styleGroupPreview();
+   }).on('focus',event=>{
+     if(!event.currentTarget.matches(':focus-visible'))return;
+     keyboardGroupControl=event.currentTarget;
+     styleGroupPreview();
+   }).on('blur',event=>{
+     if(keyboardGroupControl!==event.currentTarget)return;
+     keyboardGroupControl=null;
+     styleGroupPreview();
+   });
+ }
+ function styleGroupPreview(hulls=groupLayer.selectAll('path.stance-boundary').data(stanceGroups,g=>g.id)){
+   const control=[hoveredGroupControl,keyboardGroupControl].find(item=>item?.isConnected);
+   const previewId=control?.getAttribute('data-group-id');
    groupLayer.classed('has-outline-preview',Boolean(previewId));
-   hulls.order().classed('is-outline-preview',g=>g.id===previewId);
+   hulls.classed('is-outline-preview',g=>g.id===previewId);
+   const buttons=d3.selectAll('.stance-group-list .stance-group-button')
+     .classed('is-group-preview',({group})=>group.id===previewId);
+   // Keep the hovered outline under the pointer in its existing hit order.
+   if(control?.matches('path.stance-boundary')){
+     const button=buttons.filter(({group})=>group.id===previewId).node();
+     const list=button?.closest('.stance-group-categories');
+     if(list&&list.scrollHeight>list.clientHeight){
+       const row=button.getBoundingClientRect(), bounds=list.getBoundingClientRect();
+       if(row.top<bounds.top)list.scrollTop+=row.top-bounds.top;
+       else if(row.bottom>bounds.bottom)list.scrollTop+=row.bottom-bounds.bottom;
+     }
+     return;
+   }
+   hulls.order();
    hulls.filter(g=>g.id===focusGroupId).raise();
    if(previewId)hulls.filter(g=>g.id===previewId).raise();
  }
@@ -2314,7 +2348,7 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
    renderGroupControls(activeGroup);
    orbit.attr('visibility',grouped?'hidden':'visible');
    $('#network-description').textContent=grouped?
-     '玩家按共同公开立场聚拢。点击群组轮廓可查看确切成员和证据。':
+     '玩家按共同公开立场聚拢。群组轮廓和右侧群组按钮可互相预览，点击可查看成员和证据。':
      '玩家按座位号顺时针排列。选择玩家可以聚焦关系，选择连线可以查看原话。';
    const evidenceIds=groupEvidenceIds(activeGroup);
    const isGroupEvidence=edge=>evidenceIds.has(edge.id);
@@ -2326,11 +2360,12 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
        return `stance-boundary ${tone}`+(g.id===focusGroupId?' is-active':'')+
          (groupChanges?.changedGroupIds.has(g.id)?' has-changed':'')+(activeGroup&&g!==activeGroup?' is-muted':'');
      })
-     .attr('role','button').attr('tabindex',0).attr('aria-pressed',g=>String(g.id===focusGroupId))
+     .attr('role','button').attr('tabindex',0).attr('data-group-id',g=>g.id).attr('aria-pressed',g=>String(g.id===focusGroupId))
      .attr('aria-label',g=>`${groupLabel(g)}，${g.members.length}人，查看群组证据`)
+     .call(bindGroupPreview)
      .on('click',(event,g)=>{event.stopPropagation();chooseGroup(g.id);})
      .on('keydown',(event,g)=>keyActivate(event,()=>chooseGroup(g.id)));
-   styleGroupOutlines(hulls);
+   styleGroupPreview(hulls);
    const edges=shownEdges();
    const groups=edgeLayer.selectAll('g.edge').data(edges,e=>e.id).join(enter=>{
      const g=enter.append('g').attr('class','edge');
