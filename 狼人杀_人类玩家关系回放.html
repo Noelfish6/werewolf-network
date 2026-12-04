@@ -2372,8 +2372,21 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
    });
  }
  function styleEdges(){
-   edgeLayer.selectAll('.edge-visual').attr('opacity',e=>selectedEdge?(e.id===selectedEdge?1:.075):focus?(relevant(e)?.9:.045):e.layer==='vote'?.73:.43)
-     .attr('stroke-width',e=>e.id===selectedEdge?3:focus&&relevant(e)?2.1:e.utterance_id===current.frame.utterance_id?2.2:e.layer==='vote'?1.8:1.3);
+   edgeLayer.selectAll('.edge-visual')
+     .attr('opacity',edge=>{
+       if (selectedEdge) return edge.id === selectedEdge ? 1 : .075;
+       if (focus) return relevant(edge) ? .9 : .045;
+       if (edge.layer === 'vote') return .73;
+       return grouped ? .2 : .43;
+     })
+     .attr('stroke-width',edge=>{
+       if (edge.id === selectedEdge) return 3;
+       if (focus && relevant(edge)) return 2.1;
+       const isRecent = edge.utterance_id === current.frame.utterance_id;
+       if (grouped && edge.layer !== 'vote') return isRecent ? 1.45 : 1.05;
+       if (isRecent) return 2.2;
+       return edge.layer === 'vote' ? 1.8 : 1.3;
+     });
  }
  function speakerCard(id,meta){
    const p=playerById.get(id),card=el('div','speaker-card');
