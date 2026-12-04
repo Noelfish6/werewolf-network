@@ -89,7 +89,9 @@
   function create({onDay, onReplay, download, toast}) {
     const daySelect = $('#analysis-day');
     const exportType = $('#analysis-export-type');
+    const trajectoryPlayer = $('#analysis-trajectory-player');
     let data, frames, players, days, ballots, selectedDay;
+    let nominations;
     let panel = 'players', mode = 'within', changeFilter = 'all', ballotIndex = 0;
     let sortKey = 'suspectIn', sortDirection = -1;
     let withinDays = new Map(), comparisons = new Map();
@@ -123,41 +125,58 @@
         players = new Map(data.players.map(player => [player.player_id, player]));
         days = window.AnalysisStructure.buildStructure(data, frames);
         ballots = window.AnalysisBallots.buildBallots(data, frames);
+        nominations = new Map(days.map(day => [
+          day.day, window.NetworkEngine.stateAt(data, frames, day.index).election.nomination
+        ]));
         withinDays = new Map();
         comparisons = new Map();
         options(daySelect, days.map(item => [item.day, dayName(item.day)]), day);
+        const ids = [...players.keys()];
+        options(trajectoryPlayer, ids.map(id => [id, name(id)]), ids[0]);
       }
       selectDay(days.some(item => item.day === day) ? day : days[0].day, false);
     }
 
-    function drawChart() {
-      const metric = $('#analysis-metric').value;
-      const chart = d3.select('#analysis-chart');
+    function drawTrend(selector, {title, y, ticks = y.ticks(4), formatTick = d3.format('.0%'), pointFor}) {
+      const chart = d3.select(selector);
       chart.selectAll('*').remove();
-      chart.attr('viewBox', '0 0 650 212').attr('aria-label', '每日' + metrics[metric] + '，支持与怀疑');
+      chart.attr('viewBox', '0 0 650 212').attr('aria-label', title);
       const x = d3.scalePoint(days.map(item => item.day), [63, 620]).padding(.25);
-      const max = d3.max(days.flatMap(day => Object.keys(layers).map(layer => day[layer]?.[metric]))) || 0;
-      const y = d3.scaleLinear([0, metric === 'edges' ? Math.max(1, max) : Math.max(.05, max)], [176, 15]).nice();
-      const ticks = metric === 'edges' ? y.ticks(4).filter(Number.isInteger) : y.ticks(4);
       chart.append('g').attr('class', 'analysis-axis').attr('transform', 'translate(52,0)')
-        .call(d3.axisLeft(y).tickValues(ticks).tickSize(-578).tickFormat(metric === 'edges' ? d3.format('d') : d3.format('.0%')));
+        .call(d3.axisLeft(y).tickValues(ticks).tickSize(-578).tickFormat(formatTick));
       chart.append('line').attr('class', 'analysis-guide').attr('x1', x(selectedDay)).attr('x2', x(selectedDay)).attr('y1', 14).attr('y2', 176);
       for (const [layer, label] of Object.entries(layers)) {
-        const points = days.map(day => ({day: day.day, value: day[layer]?.[metric]}));
+        const points = days.map(day => ({day: day.day, ...pointFor(day, layer)}));
         const line = d3.line().defined(point => point.value != null).x(point => x(point.day)).y(point => y(point.value));
         chart.append('path').attr('class', 'analysis-series ' + layer).attr('d', line(points));
         chart.append('g').selectAll('circle').data(points.filter(point => point.value != null)).join('circle')
           .attr('class', 'analysis-point ' + layer).attr('cx', point => x(point.day)).attr('cy', point => y(point.value))
           .attr('r', point => point.day === selectedDay ? 5 : 3.5)
-          .append('title').text(point => dayName(point.day) + ' ' + label + ' ' + (metric === 'edges' ? number(point.value) : pct(point.value)));
+          .append('title').text(point => dayName(point.day) + ' ' + label + ' ' + point.text);
       }
       chart.append('g').attr('class', 'analysis-chart-label')
         .selectAll('text').data(days).join('text').attr('x', day => x(day.day)).attr('y', 200)
         .text(day => dayName(day.day));
+    }
+
+    function drawChart() {
+      const metric = $('#analysis-metric').value;
+      const isCount = metric === 'edges';
+      const format = isCount ? number : pct;
+      const max = d3.max(days.flatMap(day => Object.keys(layers).map(layer => day[layer]?.[metric]))) || 0;
+      const y = d3.scaleLinear([0, Math.max(isCount ? 1 : .05, max)], [176, 15]).nice();
+      drawTrend('#analysis-chart', {
+        title: '每日' + metrics[metric] + '，支持与怀疑', y,
+        ticks: isCount ? y.ticks(4).filter(Number.isInteger) : undefined,
+        formatTick: d3.format(isCount ? 'd' : '.0%'),
+        pointFor(day, layer) {
+          const value = day[layer]?.[metric];
+          return {value, text: format(value)};
+        }
+      });
       const choices = $('#analysis-days');
       const previouslyFocused = choices.contains(document.activeElement);
       choices.replaceChildren(...days.map(day => {
-        const format = metric === 'edges' ? number : pct;
         const select = button(dayName(day.day), () => selectDay(day.day, true), 'analysis-day-choice');
         select.setAttribute('aria-pressed', String(day.day === selectedDay));
         select.append(el('small', '', day.available ? format(day.support?.[metric]) + ' / ' + format(day.suspect?.[metric]) : '无公开讨论'));
@@ -226,6 +245,63 @@
         return row;
       });
       host.append(renderTable('当日玩家统计', headers, rows));
+    }
+
+    function trajectoryCount(player, layer) {
+      return player?.[layer + 'In'] ?? null;
+    }
+
+    function trajectoryCell(day, player, layer) {
+      const count = trajectoryCount(player, layer);
+      if (count == null) return '—';
+      const total = player.inOpportunities;
+      const summary = count + '/' + total + ' · ' + pct(ratio(count, total));
+      if (!count) return summary;
+      const details = el('details', 'analysis-trajectory-evidence');
+      const links = el('div', 'analysis-evidence');
+      const incoming = day.edges.filter(edge => edge.target === player.id && edge.layer === layer)
+        .sort((a, b) => a.event.utterance_order - b.event.utterance_order);
+      for (const edge of incoming) links.append(evidenceLink(edge, name(edge.source) + ' · ' + edge.timestamp));
+      details.append(el('summary', '', summary), links);
+      return details;
+    }
+
+    function renderTrajectory() {
+      const playerId = trajectoryPlayer.value;
+      const byDay = new Map(days.map(day => [day.day, day.players.find(player => player.id === playerId)]));
+      drawTrend('#analysis-trajectory-chart', {
+        title: name(playerId) + '每日收到的支持和怀疑占比',
+        y: d3.scaleLinear([0, 1], [176, 15]),
+        pointFor(day, layer) {
+          const player = byDay.get(day.day);
+          const count = trajectoryCount(player, layer);
+          const total = player?.inOpportunities;
+          const value = ratio(count, total);
+          return {value, text: pct(value) + '（' + count + '/' + total + '）'};
+        }
+      });
+
+      const table = renderTable('玩家每日焦点轨迹',
+        ['白天快照', '可分析入向', '收到支持', '收到怀疑', '警长归票'],
+        days.map(day => {
+          const player = byDay.get(day.day);
+          const nomination = nominations.get(day.day);
+          const targetNomination = nomination?.target === playerId ? nomination : null;
+          const dayLabel = button(dayName(day.day) + ' · ' + time(day),
+            () => selectDay(day.day, true), 'analysis-link analysis-trajectory-day');
+          const opportunity = player?.inOpportunities ? player.inOpportunities : player ? '0（无可分析入向）' : '已出局';
+          return [
+            dayLabel, opportunity,
+            trajectoryCell(day, player, 'support'), trajectoryCell(day, player, 'suspect'),
+            targetNomination ? evidenceLink(targetNomination, name(targetNomination.actor) + ' · ' + targetNomination.timestamp) : '—'
+          ];
+        }));
+      table.classList.add('analysis-trajectory-table');
+      table.querySelectorAll('tbody tr')[days.findIndex(day => day.day === selectedDay)]?.setAttribute('aria-current', 'true');
+      const host = $('#analysis-trajectory-days');
+      const hadDayFocus = host.contains(document.activeElement) && document.activeElement.classList.contains('analysis-trajectory-day');
+      host.replaceChildren(table);
+      if (hadDayFocus) host.querySelector('tr[aria-current="true"] .analysis-trajectory-day')?.focus({preventScroll: true});
     }
 
     function within(day) {
@@ -336,35 +412,40 @@
       if (ballot.nomination) toolbar.append(evidenceLink(ballot.nomination, '警长归票 ' + name(ballot.nomination.target)));
       host.append(toolbar);
       const c = ballot.counts;
-      const compareLabel = ballot.ballotType === 'sheriff' ? '投支持对象' : '投怀疑对象';
+      const isExile = ballot.ballotType === 'exile';
+      const compareLabel = isExile ? '匹配任一有效怀疑' : '投支持对象';
       const details = [
         '有效投向 ' + c.validVotes + ' 票',
         compareLabel + ' ' + c.matchedVotes + '/' + c.comparableVotes + ' (' + pct(c.matchRate) + ')'
       ];
+      if (isExile) details.push('匹配最近有效怀疑 ' + c.latestMatchedVotes + '/' + c.comparableVotes + ' (' + pct(c.latestMatchRate) + ')');
       if (ballot.nomination) details.push('跟随归票 ' + c.followedNomination + '/' + c.nominationVotes);
       host.append(el('p', 'analysis-ballot-summary', details.join('　·　')));
       const method = ballot.ballotType === 'sheriff'
         ? '匹配率以对投向有明确支持或怀疑的有效选警票为分母。'
-        : '匹配率以票前仍有明确怀疑对象的有效放逐票为分母，投向其中任何一人即匹配。';
+        : '两个口径的分母都是票前仍有明确怀疑对象的有效放逐票。「任一」纳入所有仍有效的怀疑对象。「最近」只纳入其中在最近一次发言中被怀疑的对象，同段多对象并列计算。';
       host.append(note((ballot.preTimestamp ? '票前截点 ' + ballot.preTimestamp + '。' : '') + method +
         (ballot.nomination ? '归票比例按其他玩家的有效投向计算。' : '')));
-      host.append(renderTable('投票前立场与实际投向', ['投票者', '票前怀疑对象', '其中最近表达的对象', '实际投向', '投向的票前立场', '结论', '跟随归票'],
+      host.append(renderTable('投票前立场与实际投向', ['投票者', '票前怀疑对象', '其中最近表达的对象', '实际投向', '投向的票前立场', '结论',
+        ...(isExile ? ['匹配最近有效怀疑'] : []), '跟随归票'],
         ballot.rows.map(row => [
           name(row.voter), stanceList(row.suspects), stanceList(row.latestSuspects),
           row.target ? evidenceLink(row.vote, name(row.target)) : ballotStatuses[row.status] ?? row.action,
           row.stance ? evidenceLink(row.stance, layers[row.stance.layer] + ' · ' + row.stance.timestamp)
             : row.status === 'undetermined' ? evidenceLink(row.judgment, '未定 · ' + row.judgment.timestamp) : '—',
           ballotStatuses[row.status] ?? row.status,
+          ...(isExile ? [row.latestSuspectMatch == null ? '—' : row.latestSuspectMatch ? '是' : '否'] : []),
           row.followsNomination == null ? '—' : row.followsNomination ? '是' : '否'
         ])));
     }
 
     function renderPanel() {
-      for (const id of ['players', 'changes', 'ballots']) {
+      for (const id of ['players', 'trajectory', 'changes', 'ballots']) {
         $('#analysis-' + id).hidden = panel !== id;
         $('[data-analysis-panel="' + id + '"]').setAttribute('aria-pressed', String(panel === id));
       }
       if (panel === 'players') renderPlayers();
+      if (panel === 'trajectory') renderTrajectory();
       if (panel === 'changes') renderChanges();
       if (panel === 'ballots') renderBallots();
     }
@@ -429,7 +510,8 @@
     function exportBallots() {
       return [['对局', '白天', '票型', '轮次', '公布时间', '票前截点', '投票记录ID', '投票证据段', '投票者ID',
         '实际目标ID', '行动', '对照分类', '票前怀疑对象及证据段', '最近怀疑对象及证据段', '归票目标ID', '是否跟随归票',
-        ...evidenceHeaders('target_stance'), '本轮有效投向', '匹配分子', '匹配分母', '匹配率', '跟随归票分子', '跟随归票分母'],
+        ...evidenceHeaders('target_stance'), '本轮有效投向', '匹配分子', '匹配分母', '匹配率', '跟随归票分子', '跟随归票分母',
+        '匹配最近有效怀疑', '最近怀疑匹配分子', '最近怀疑匹配分母', '最近怀疑匹配率'],
         ...ballots.flatMap(b => b.rows.map(row => [
           data.game_id, b.day, ballotName(b.ballotType), b.round, b.timestamp, b.preTimestamp, row.vote.vote_id,
           b.utteranceId, row.voter, row.target, row.action, ballotStatuses[row.status] ?? row.status,
@@ -438,7 +520,9 @@
           b.nomination?.target, row.followsNomination,
           ...evidenceFields(row.stance ?? (row.status === 'undetermined' ? row.judgment : null)),
           b.counts.validVotes, b.counts.matchedVotes, b.counts.comparableVotes, b.counts.matchRate,
-          b.counts.followedNomination, b.counts.nominationVotes
+          b.counts.followedNomination, b.counts.nominationVotes,
+          row.latestSuspectMatch, b.counts.latestMatchedVotes, b.ballotType === 'exile' ? b.counts.comparableVotes : null,
+          b.counts.latestMatchRate
         ]))];
     }
 
@@ -457,15 +541,16 @@
     });
     daySelect.addEventListener('change', () => selectDay(Number(daySelect.value), true));
     $('#analysis-metric').addEventListener('change', drawChart);
+    trajectoryPlayer.addEventListener('change', renderTrajectory);
     document.querySelectorAll('[data-analysis-panel]').forEach(button => {
       button.addEventListener('click', () => {
         panel = button.dataset.analysisPanel;
-        exportType.value = panel;
+        if (exports[panel]) exportType.value = panel;
         renderPanel();
       });
     });
     $('#analysis-method-content').append(
-      note('每日快照使用关系回放的同一截点。密度为明确边数除以可分析方向数。有效方向要求双方在场、发言者有公开发言记录，且未被明确标为未定。'),
+      note('每日快照使用关系回放的同一截点。密度为明确边数除以可分析方向数，对应 Excel 中 analysis_known_mask 的合计。双方须在场且座位不同，来源玩家截至快照有当日的公开发言记录，且该方向未被明确标为未定。'),
       note('入度中心势比较各玩家入度与当日最高入度的差距之和。标准化分母为（有入向机会的玩家数 − 1）乘以最大入向机会数。互惠率只在反向可观察的边中计算，同层互惠的一对计两条边。'),
       note('跨天比较只使用两天均可分析的方向。重合度为同层交集除以并集，前一天的明确边在下一天没有再次出现时列为未再表达，明确转为相反立场时列为反转。'),
       note('投票以票前公开状态为依据。弃票、漏报、无资格和待核查投票保留在明细中。支持、怀疑与投票按现有人工复核和编码记录计算。')

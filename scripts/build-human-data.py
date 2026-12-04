@@ -119,7 +119,11 @@ def compile_game(annotation):
     dyads=[];edges=[]
     for d in days:
         day=d['day'];cutoff=d['snapshot_u'];alive=alive_at(cutoff);latest={}
-        has_discussion=any(u['day']==day and u['phase'] in PUBLIC and u['speaker_id'] and u['utterance_order']<=cutoff for u in utterances)
+        observed_speakers={
+            u['speaker_id'] for u in utterances
+            if u['day']==day and u['public_prevote'] and u['utterance_order']<=cutoff
+        }
+        has_discussion=bool(observed_speakers)
         for r in sorted(relations,key=lambda r:(r['utterance_order'],r['evidence_char_start'])):
             if r['day']!=day or not r['main_eligible'] or r['utterance_order']>cutoff:continue
             pair=(r['source'],r['target'])
@@ -129,7 +133,20 @@ def compile_game(annotation):
         for a in players:
             for b in players:
                 source_id=a['player_id'];target_id=b['player_id'];r=latest.get((source_id,target_id))
-                reason='NA_SELF' if source_id==target_id else 'NA_OUT_SOURCE' if source_id not in alive else 'NA_OUT_TARGET' if target_id not in alive else 'NA_NO_DISCUSSION' if not has_discussion else 'NA_PENDING' if r and r['relation']=='undetermined' else 'OBSERVED'
+                if source_id==target_id:
+                    reason='NA_SELF'
+                elif source_id not in alive:
+                    reason='NA_OUT_SOURCE'
+                elif target_id not in alive:
+                    reason='NA_OUT_TARGET'
+                elif not has_discussion:
+                    reason='NA_NO_DISCUSSION'
+                elif source_id not in observed_speakers:
+                    reason='NA_NO_SPEECH'
+                elif r and r['relation']=='undetermined':
+                    reason='NA_PENDING'
+                else:
+                    reason='OBSERVED'
                 known=int(reason=='OBSERVED');support=int(bool(r and r['relation']=='support')) if known else '';suspect=int(bool(r and r['relation']=='suspect')) if known else ''
                 dyads.append(dict(game_id=game,day=day,source=source_id,target=target_id,support=support,suspect=suspect,opportunity_mask=int(has_discussion and source_id!=target_id and source_id in alive and target_id in alive),
                   analysis_known_mask=known,cell_status=reason,last_event_id=r['event_id'] if r else '',last_utterance_id=r['utterance_id'] if r else '',last_relation=r['relation'] if r else '',is_provisional=1))
@@ -146,9 +163,15 @@ def compile_game(annotation):
         if r['field']=='timestamp':r['description_zh']='相对视频时间mm:ss或hh:mm:ss，不是日期时间。'
         if r['field']=='true_role':r['description_zh']='赛后角色：seer预言家、witch女巫、hunter猎人、idiot白痴、guard守卫、white_wolf_king白狼王、werewolf狼人、villager平民；空白未知。'
         if r['field']=='game_id':r['description_zh']='对局唯一ID，H1/H3/H6/H8对应四期人类玩家第一局；不可跨局合并座位。'
-        if r['field']=='cell_status':r['description_zh']+='；NA_NO_DISCUSSION为仅夜间/终局公告、没有公开讨论机会的白天，不按观测零值分析。'
+        if r['field']=='role_status' and all(p['role_status']!='user_inferred' for p in players):r['description_zh']='角色证据等级：confirmed旁白确认，inferred自述或上下文推定，unknown未知。'
+        if r['field']=='camp_status' and all(p['camp_status']!='user_inferred' for p in players):r['description_zh']='阵营证据等级，与角色等级分别记录。'
+        if r['field']=='role_evidence' and all(p['role_status']!='user_inferred' and p['camp_status']!='user_inferred' for p in players):r['description_zh']='用于判断赛后身份的发言ID，不代表当时其他玩家已知道。'
+        if r['field']=='coding_status' and all(e['coding_status']=='AI_first_pass' for e in relations):r['description_zh']='AI_first_pass表示AI初次语义编码，尚无独立人际一致性验证。'
+        if r['field']=='cell_status':r['description_zh']=r['description_zh'].rstrip('。')+'；NA_NO_DISCUSSION为仅夜间/终局公告、没有公开讨论机会的白天。NA_NO_SPEECH为截至快照未记录到来源玩家的公开发言。两类均视为缺失。'
+        if r['field']=='analysis_known_mask':r['description_zh']='1表示双方在场、非自环、来源玩家在快照前有已记录的当日公开发言（含警上），且该方向未明确标为未定。此列求和为可分析方向数。'
+        if r['field']=='opportunity_mask':r['description_zh']='1表示截至快照有当日公开发言、双方在场且非自环。此列记录结构机会，可分析方向数使用analysis_known_mask。'
         if r['field']=='name_status' and any(p['name_status']=='user_confirmed' for p in players):r['description_zh']+='；user_confirmed为用户明确确认昵称。'
-        if r['field']=='status' and any(q['status']=='resolved' for q in issues):r['description_zh']='open待核查；resolved已根据明确证据或用户确认解决，见reviewer/resolution。'
+        if r['field']=='status':r['description_zh']='open待核查；resolved已根据明确证据或用户确认解决，见reviewer/resolution。' if any(q['status']=='resolved' for q in issues) else 'open尚未人工解决。'
     existing={(r['table'],r['field']) for r in dictionary}
     for table,rows in tables.items():
         for field in rows[0] if rows else []:
@@ -200,7 +223,7 @@ def compile_game(annotation):
     manifest={**meta,'counts':{k:len(v) for k,v in tables.items()},'checks':['Every source segment preserved','All quote offsets verified','All player ids game-scoped','No inferred missing ballots','No main self-loops','Unknown identity statuses retained']}
     for filename,obj in [('tables.json',tables),('web.json',web),('manifest.json',manifest)]:
         (out/filename).write_text(json.dumps(obj,ensure_ascii=False,indent=2),encoding='utf-8')
-    (out/'使用说明与编码规则.txt').write_text(f'''{annotation['title']}（{game}）公开关系网络数据\nAI辅助首轮语义编码，未完成独立人工复核。原始视频不在项目内，本次只依据逐字稿。\n原文全部{len(utterances)}段保留，按主持昼夜划分{len(days)}个白天。\n支持/怀疑为明确身份立场，条件、逻辑认可、集合猜测和行动建议保留在事件表但不自动绘图。\n表格、矩阵与GraphML使用局内ID，不能把不同局相同座位视为同一玩家。\n快照位置见manifest.snapshot_utterances：通常为实际投票或自爆前最后一次公开发言；仅夜间结尾的白天保留结果帧。\n当日最后明确立场取代此前立场，跨白天重置。不可观察/出局/未定单元保留NA。仅夜间/终局公告、没有公开讨论的白天标为NA_NO_DISCUSSION，不生成观测零值。\n新增局存活状态随公开死亡事件更新；不在实际公布前透露死亡。\n选警和放逐票分开，不生成自爆当天不存在的票型；未报告、弃票、无资格分别标注，票权未经确认留空。\n角色声称不等于真实身份；确认、推定、未知分别记录，具体疑点见review_issues。\n原文SHA256：{meta['source_sha256']}\n''',encoding='utf-8')
+    (out/'使用说明与编码规则.txt').write_text(f'''{annotation['title']}（{game}）公开关系网络数据\nAI辅助首轮语义编码，未完成独立人工复核。原始视频不在项目内，本次只依据逐字稿。\n原文全部{len(utterances)}段保留，按主持昼夜划分{len(days)}个白天。\n支持/怀疑为明确身份立场，条件、逻辑认可、集合猜测和行动建议保留在事件表但不自动绘图。\n表格、矩阵与GraphML使用局内ID，不能把不同局相同座位视为同一玩家。\n快照位置见manifest.snapshot_utterances：通常为实际投票或自爆前最后一次公开发言；仅夜间结尾的白天保留结果帧。\n当日最后明确立场取代此前立场，跨白天重置。不可观察/出局/未定单元保留NA。仅夜间/终局公告、没有公开讨论的白天标为NA_NO_DISCUSSION，不生成观测零值。\n可分析方向数为analysis_known_mask求和，与网页分析一致。双方须在场、方向非自环、来源玩家截至快照有记录的当日公开发言（含警上），且该方向未明确标为未定。来源玩家尚无已记录公开发言的方向标为NA_NO_SPEECH。\n新增局存活状态随公开死亡事件更新；不在实际公布前透露死亡。\n选警和放逐票分开，不生成自爆当天不存在的票型；未报告、弃票、无资格分别标注，票权未经确认留空。\n角色声称不等于真实身份；确认、推定、未知分别记录，具体疑点见review_issues。\n原文SHA256：{meta['source_sha256']}\n''',encoding='utf-8')
     return manifest
 
 def write_csv(path,rows,fields=None):
