@@ -12,6 +12,7 @@
  const colors={support:'var(--support)',suspect:'var(--suspect)',vote:'var(--vote)'};
  let cursor=E.snapshotIndex(frames,1,data), current, focus=null, selectedEdge=null, reveal=false, playing=false,timer=null;
  const visible={support:true,suspect:true,vote:true};
+ let view='replay';
  let nodePosition=new Map();
  function updatePositions(){nodePosition=new Map(data.players.map(p=>{const angle=-Math.PI/2+(Number(p.seat)-1)*Math.PI/6;return[p.player_id,{x:430+263*Math.cos(angle),y:370+263*Math.sin(angle),angle}];}));}
  updatePositions();
@@ -257,7 +258,7 @@
  $('#reset-view').addEventListener('click',()=>{svg.call(zoom.transform,d3.zoomIdentity);});
  svg.on('click.clear',event=>{if(event.target===svg.node()){focus=null;selectedEdge=null;render();}});
  document.addEventListener('keydown',event=>{
-   if(event.target.closest('input,select,textarea,button,summary,[role="button"],dialog')||$('#method-dialog').open)return;
+   if(view!=='replay'||event.target.closest('input,select,textarea,button,summary,[role="button"],dialog')||$('#method-dialog').open)return;
    if(event.key===' '){event.preventDefault();playing?pause():start();}
    if(event.key==='ArrowLeft'){event.preventDefault();seek(cursor-1);}
    if(event.key==='ArrowRight'){event.preventDefault();seek(cursor+1);}
@@ -285,7 +286,56 @@
    cursor=E.snapshotIndex(frames,1,data);focus=null;selectedEdge=null;reveal=false;$('#reveal-roles').checked=false;$('#campaign-details').open=false;
    selector.value=id;$('#game-tag').textContent=id;$('#game-meta').textContent=`${data.players.length} 位玩家 · ${new Set(frames.map(f=>Number(f.day))).size} 个白天`;
    updatePositions();svg.call(zoom.transform,d3.zoomIdentity);rebuildTimeline();render();
+   if(view==='analysis')analysis.setGame(data,frames,current.day);
  }
+ function showView(next){
+   pause();view=next;
+   $('#analysis-view').hidden=next!=='analysis';
+   $('#replay-view').hidden=next!=='replay';
+   $('#show-analysis').setAttribute('aria-pressed',String(next==='analysis'));
+   $('#show-replay').setAttribute('aria-pressed',String(next==='replay'));
+ }
+ const analysis=window.AnalysisView.create({
+   onDay(day){
+     focus=null;
+     seek(E.snapshotIndex(frames,day,data));
+   },
+   onReplay({index,playerId,evidence}){
+     const evidenceIndex=evidence?frameIndex.get(evidence.utterance_id):undefined;
+     const destination=evidenceIndex??index??cursor;
+     focus=playerId||null;
+     if(playerId){
+       for(const layer of ['support','suspect']){
+         visible[layer]=true;
+         $('#layer-'+layer).checked=true;
+       }
+     }
+     showView('replay');
+     seek(destination);
+     if(evidence){
+       const edge=current.edges.find(edge=>edge.utterance_id===evidence.utterance_id&&
+         ((evidence.event?.event_id&&edge.event.event_id===evidence.event.event_id)||
+          (evidence.vote_id&&edge.event.vote_id===evidence.vote_id)));
+       if(edge){
+         visible[edge.layer]=true;
+         $('#layer-'+edge.layer).checked=true;
+         chooseEdge(edge);
+       }
+     }
+     $('#inspector-title').focus();
+     $('#inspector-title').scrollIntoView({block:'nearest'});
+   },
+   download,toast
+ });
+ $('#show-analysis').addEventListener('click',()=>{
+   showView('analysis');
+   analysis.setGame(data,frames,current.day);
+   $('#analysis-title').focus();
+ });
+ $('#show-replay').addEventListener('click',()=>{
+   showView('replay');
+   render();
+ });
  selector.addEventListener('change',event=>selectGame(event.target.value));selectGame(games[0].game_id);
  const narrow=window.matchMedia('(max-width:800px)');
  const resizeCanvas=()=>svg.attr('viewBox',narrow.matches?'80 10 700 730':'0 0 860 740');

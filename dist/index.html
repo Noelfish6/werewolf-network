@@ -24,6 +24,11 @@
  <div class="header-meta"><label class="game-picker"><span>人类玩家</span><select id="game-select" aria-label="选择人类玩家对局"></select></label><span id="game-tag" class="game-tag">H1</span><span id="game-meta">12 位玩家 · 3 个白天</span><button id="method-button" class="quiet-button"><svg class="icon"><use href="#i-info"/></svg>阅读图示</button></div>
 </header>
 <main>
+ <nav class="view-navigation" aria-label="工作区">
+  <button type="button" id="show-replay" aria-pressed="true" aria-controls="replay-view">关系回放</button>
+  <button type="button" id="show-analysis" aria-pressed="false" aria-controls="analysis-view">数据分析</button>
+ </nav>
+ <div id="replay-view">
  <div class="workspace">
   <section class="graph-section" aria-label="玩家关系网络">
    <div class="graph-heading"><div><div class="day-title"><h2 id="day-heading">第 1 天</h2><span id="phase-label" class="phase-label">投票前快照</span></div><p id="graph-caption">当天最后一次明确立场，箭头指向被评价者。</p></div><label class="reveal-control"><input type="checkbox" id="reveal-roles"><span>赛后视角</span></label></div>
@@ -43,7 +48,7 @@
    <div class="graph-footer"><span id="focus-summary">点击玩家聚焦，点击连线查看原话</span><button id="clear-focus" class="text-button" hidden>显示所有玩家</button><span class="graph-hint">滚轮缩放 · 拖动平移</span></div>
   </section>
   <aside class="inspector" aria-label="发言与关系证据">
-   <div class="inspector-heading"><h2 id="inspector-title">当前发言</h2><button id="clear-edge" class="icon-button" aria-label="返回当前发言" hidden><svg class="icon"><use href="#i-close"/></svg></button></div>
+   <div class="inspector-heading"><h2 id="inspector-title" tabindex="-1">当前发言</h2><button id="clear-edge" class="icon-button" aria-label="返回当前发言" hidden><svg class="icon"><use href="#i-close"/></svg></button></div>
    <div id="inspector-content" class="inspector-content"></div>
   </aside>
  </div>
@@ -54,6 +59,44 @@
   <div class="timeline-bottom"><div class="transport"><button id="previous" class="icon-button" aria-label="上一段发言"><svg class="icon"><use href="#i-prev"/></svg></button><button id="play" class="play-button"><svg class="icon"><use href="#i-play"/></svg><span>播放</span></button><button id="next" class="icon-button" aria-label="下一段发言"><svg class="icon"><use href="#i-next"/></svg></button><div class="time-readout"><strong id="current-time">00:00</strong><span id="end-time">/ 53:40</span></div><label class="speed-label"><span class="sr-only">播放速度</span><select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div><div class="timeline-right"><button id="restart" class="text-button">从头播放</button><span class="keyboard-hint">空格 播放 / 暂停 · ← → 逐段</span></div></div>
  </section>
  <footer class="page-footer"><span>AI 辅助首轮编码，保留原文以供核查。</span><button id="download-edges" class="text-button">导出当前边表</button><span>跨白天重置立场；访谈、回放、条件推演不计为明确边。</span></footer>
+ </div>
+ <section id="analysis-view" aria-labelledby="analysis-title" hidden>
+  <header class="analysis-heading">
+   <div><h2 id="analysis-title" tabindex="-1">数据分析</h2><p id="analysis-context"></p></div>
+   <div class="analysis-controls">
+    <label>分析白天 <select id="analysis-day"></select></label>
+    <button type="button" id="analysis-open-snapshot" class="analysis-button">查看当日关系图</button>
+    <label class="sr-only" for="analysis-export-type">导出内容</label>
+    <select id="analysis-export-type">
+     <option value="players">本局玩家统计</option><option value="structure">本局每日结构</option>
+     <option value="changes">本局关系变化</option><option value="ballots">本局投票对照</option>
+    </select>
+    <button type="button" id="analysis-export" class="analysis-button primary-action">导出 CSV</button>
+   </div>
+  </header>
+  <section class="analysis-trend-section" aria-labelledby="analysis-trend-title">
+   <div class="analysis-section-heading">
+    <h3 id="analysis-trend-title">每日结构趋势</h3>
+    <label>指标 <select id="analysis-metric"><option value="density">关系密度</option><option value="centralization">入度中心势</option><option value="reciprocity">互惠率</option><option value="edges">关系边数</option></select></label>
+   </div>
+   <div class="analysis-overview">
+    <div class="analysis-trend"><div class="analysis-legend" aria-label="图例"><span class="support"><i></i>支持</span><span class="suspect"><i></i>怀疑</span></div><svg id="analysis-chart" aria-label="每日支持与怀疑网络指标趋势" role="img"></svg><div id="analysis-days" class="analysis-day-choices" aria-label="查看每日指标"></div></div>
+    <div id="analysis-summary" class="analysis-summary"></div>
+   </div>
+  </section>
+  <nav class="analysis-sections" aria-label="分析明细">
+   <button type="button" data-analysis-panel="players" aria-pressed="true" aria-controls="analysis-players">玩家统计</button>
+   <button type="button" data-analysis-panel="changes" aria-pressed="false" aria-controls="analysis-changes">关系变化</button>
+   <button type="button" data-analysis-panel="ballots" aria-pressed="false" aria-controls="analysis-ballots">立场与投票</button>
+  </nav>
+  <section id="analysis-players" class="analysis-detail" aria-label="玩家统计"></section>
+  <section id="analysis-changes" class="analysis-detail" aria-label="关系变化" hidden></section>
+  <section id="analysis-ballots" class="analysis-detail" aria-label="立场与投票对照" hidden></section>
+  <details class="analysis-method">
+   <summary>指标口径</summary>
+   <div id="analysis-method-content"></div>
+  </details>
+ </section>
 </main>
 <dialog id="method-dialog" aria-labelledby="method-title"><div class="dialog-heading"><h2 id="method-title">怎样阅读这张图</h2><button id="close-method" class="icon-button" aria-label="关闭说明"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="method-content">
  <p><strong>圆周是固定座位。</strong>箭头从发言者指向评价对象。绿实线表示认可好人身份，红虚线表示怀疑身份，蓝点线表示实际投票。</p>
@@ -66,6 +109,6 @@
  <a href="https://d3js.org/getting-started" target="_blank" rel="noreferrer">使用 D3.js 构建</a>
  </div></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="vendor/d3.v7.min.js"></script><script src="data.js"></script><script src="campaign-events.js"></script><script src="catalog.js"></script><script src="engine.js"></script><script src="app.js"></script>
+<script src="vendor/d3.v7.min.js"></script><script src="data.js"></script><script src="campaign-events.js"></script><script src="catalog.js"></script><script src="engine.js"></script><script src="analysis-structure.js"></script><script src="analysis-changes.js"></script><script src="analysis-ballots.js"></script><script src="analysis-view.js"></script><script src="app.js"></script>
 </body>
 </html>
