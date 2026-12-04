@@ -254,6 +254,9 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
 }
 .stance-group-heading h3 { font-size: 12px; font-weight: 650; }
 #stance-group-summary { color: var(--muted); }
+.stance-evidence-control { margin-inline-start: auto; padding-top: 0; }
+.stance-evidence-control input { margin: 0; }
+.stance-evidence-control:has(input:disabled) { color: var(--muted); cursor: default; }
 .stance-group-category { display: flex; align-items: baseline; gap: 8px; min-height: 28px; }
 .stance-group-category + .stance-group-category { margin-top: 5px; }
 .stance-group-label {
@@ -328,6 +331,7 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
 @media(max-width: 540px) {
   .graph-heading { flex-wrap: wrap; }
   .graph-view-controls { justify-content: flex-start; }
+  .stance-evidence-control { margin-inline-start: 0; }
   .stance-group-list .stance-group-button { min-height: 32px; }
   .stance-camp-tag text { font-size: 14px; }
 }

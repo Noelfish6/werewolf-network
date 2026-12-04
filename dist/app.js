@@ -14,7 +14,7 @@
  const visible={support:true,suspect:true,vote:true};
  let view='replay';
  let basePositions, nodePosition, layoutAnimation;
- let grouped=false, focusGroupId=null, groupFrames=[];
+ let grouped=false, focusGroupId=null, groupFrames=[], evidenceOnly=false;
  let stanceGroups=[], groupChanges, memberships=new Map();
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  function updatePositions(){
@@ -56,7 +56,14 @@
  function quote(edge){return E.quoteForDisplay(edge.quote,edge.utterance_id,reveal,data);}
  function el(tag,cls,text){const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;}
  function toast(text){const n=$('#toast');n.textContent=text;n.classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>n.classList.remove('visible'),2300);}
- function shownEdges(){return current.edges.filter(e=>visible[e.layer]);}
+ function shownEdges(){
+   const ballot=frameBallot();
+   return current.edges.filter(edge=>visible[edge.layer]&&(edge.layer!=='vote'||ballot));
+ }
+ function frameBallot(){
+   if(current.ballot==='sheriff'&&current.frame.utterance_id!==current.election.elected?.utterance_id)return '';
+   return current.ballot;
+ }
  function relevant(edge){return !focus||edge.source===focus||edge.target===focus;}
  function choosePlayer(id){focusGroupId=null;selectedEdge=null;focus=focus===id?null:id;render();}
  function chooseEdge(edge){focusGroupId=null;selectedEdge=edge.id;render();}
@@ -73,6 +80,13 @@
  }
  function reasonLabel(reason){return `共同${words[reason.layer]} ${seat(reason.target)}号`;}
  function groupLabel(group){return group.reasons.map(reasonLabel).join('、');}
+ function groupEvidenceIds(group){return new Set(group?.reasons.flatMap(reason=>reason.edges.map(edge=>edge.id)));}
+ function graphDisplayEdges(evidenceIds){
+   const edges=shownEdges();
+   if(!evidenceOnly)return edges;
+   evidenceIds??=groupEvidenceIds(stanceGroups.find(group=>group.id===focusGroupId));
+   return edges.filter(edge=>evidenceIds.has(edge.id));
+ }
  function campCode(player){return player.true_camp==='wolf'?'wolf':player.true_camp==='good'?'good':'unknown';}
  function updateGroups(){
    stanceGroups=[];
@@ -101,8 +115,12 @@
    if(!stanceGroups.some(group=>group.id===focusGroupId))focusGroupId=null;
    return frame.positions;
  }
- function renderGroupControls(){
+ function renderGroupControls(activeGroup){
    $('#stance-group-controls').hidden=!grouped;
+   const evidenceControl=$('#group-evidence-only');
+   if(!activeGroup)evidenceOnly=false;
+   evidenceControl.disabled=!activeGroup;
+   evidenceControl.checked=evidenceOnly;
    if(!grouped)return;
    const overlapping=[...memberships.values()].filter(value=>value.length>1).length;
    const changes=[];
@@ -141,13 +159,13 @@
  }
  function renderGraph(){
    const targetPositions=updateGroups();
-   renderGroupControls();
+   const activeGroup=stanceGroups.find(group=>group.id===focusGroupId);
+   renderGroupControls(activeGroup);
    orbit.attr('visibility',grouped?'hidden':'visible');
    $('#network-description').textContent=grouped?
      '玩家按共同公开立场聚拢。点击群组轮廓可查看确切成员和证据。':
      '玩家按座位号顺时针排列。选择玩家可以聚焦关系，选择连线可以查看原话。';
-   const activeGroup=stanceGroups.find(group=>group.id===focusGroupId);
-   const evidenceIds=new Set(activeGroup?.reasons.flatMap(reason=>reason.edges.map(edge=>edge.id)));
+   const evidenceIds=groupEvidenceIds(activeGroup);
    const isGroupEvidence=edge=>evidenceIds.has(edge.id);
    graph.classed('is-group-focused',Boolean(activeGroup));
    const hulls=groupLayer.selectAll('path.stance-boundary').data(stanceGroups,g=>g.id).join('path')
@@ -163,7 +181,7 @@
      .on('keydown',(event,g)=>keyActivate(event,()=>chooseGroup(g.id)));
    hulls.order();
    hulls.filter(g=>g===activeGroup).raise();
-   const edges=shownEdges();
+   const edges=graphDisplayEdges(evidenceIds);
    const groups=edgeLayer.selectAll('g.edge').data(edges,e=>e.id).join(enter=>{
      const g=enter.append('g').attr('class','edge');
      g.append('path').attr('class','edge-visual');
@@ -222,7 +240,7 @@
    $('#graph-empty .graph-empty-hint').textContent=noDiscussion?'仅记录夜间或终局事件，没有身份立场观测。':'打开关系图层，或拖动时间线查看其他发言。';
    $('#clear-focus').hidden=!focus&&!activeGroup;
    $('#clear-focus').textContent=activeGroup?'取消群组聚焦':'显示所有玩家';
-   $('#focus-summary').textContent=activeGroup?`${groupLabel(activeGroup)} · ${activeGroup.members.length} 位成员`:
+   $('#focus-summary').textContent=activeGroup?`${groupLabel(activeGroup)} · ${activeGroup.members.length} 位成员${evidenceOnly?` · ${edges.length} 条证据线`:''}`:
      focus?`${name(focus)} · ${edges.filter(relevant).length} 条可见关系`:
      grouped?'点击轮廓核对成员，点击连线查看原话':'点击玩家聚焦，点击连线查看原话';
    styleEdges();
@@ -279,7 +297,13 @@
  function jumpEvidence(event,label){
    const f=data.utterances.find(u=>u.utterance_id===event.utterance_id),index=frameIndex.get(event.utterance_id);
    const button=el('button','text-button',label||`${f?.timestamp||event.timestamp} 原话`);button.disabled=index===undefined;
-   button.title=event.evidence_quote;button.addEventListener('click',()=>{focus=null;seek(index);});return button;
+   button.title=event.evidence_quote;
+   button.addEventListener('click',()=>{
+     focus=null;
+     if(event.event_type==='sheriff_elected')focusGroupId=null;
+     seek(index);
+   });
+   return button;
  }
  function renderCampaign(){
    const e=current.election,content=$('#campaign-content');content.replaceChildren();
@@ -378,7 +402,7 @@
      const recent=shownEdges().filter(e=>e.utterance_id!==f.utterance_id).sort((a,b)=>frameOrder.get(b.utterance_id)-frameOrder.get(a.utterance_id)).slice(0,6);
      if(recent.length)listEdges(content,recent,'最近形成的关系');
    }
-   for(const note of current.notices)content.append(el('p','notice',note));
+   if(frameBallot())for(const note of current.notices)content.append(el('p','notice',note));
  }
  const activity=d3.select('#activity'),scale=d3.scaleLinear().range([8,1192]);
  const cursorLine=activity.append('line').attr('y1',0).attr('y2',43).attr('stroke','var(--primary)').attr('stroke-width',1.6);
@@ -408,10 +432,14 @@
    $('#day-heading').textContent=`第 ${current.day} 天`;
    const snapshot=cursor===E.snapshotIndex(frames,current.day,data);
    $('#phase-label').textContent=snapshot?(current.frame.phase==='night_result'?'当日结果快照':'每日快照'):phases[current.frame.phase]||'公开发言';
-   $('#graph-caption').textContent=current.ballot?`当天立场与${current.ballot==='sheriff'?'选警':'放逐'}票分别呈现，箭头指向被评价者。`:'累积至当前发言，保留当天每对玩家的最后明确立场。';
-   if(data.lifecycle_mode==='events')$('#graph-caption').textContent='当前在场玩家的最新明确立场；出局状态随公开事件更新。';
-   for(const layer of Object.keys(visible))$('#'+layer+'-count').textContent=current.edges.filter(e=>e.layer===layer).length;
-   $('#vote-label').textContent=current.ballot==='sheriff'?'选警票':current.ballot==='exile'?'放逐票':'投票';
+   const ballot=frameBallot();
+   const voteLabel={sheriff:'选警票',exile:'放逐票'}[ballot];
+   const stanceCaption=data.lifecycle_mode==='events'?'当前在场玩家的最新明确立场，出局状态随公开事件更新。':'累积至当前发言，保留当天每对玩家的最后明确立场。';
+   $('#graph-caption').textContent=voteLabel?`公开立场与${voteLabel}分别呈现，箭头指向对应玩家。`:stanceCaption;
+   for(const layer of Object.keys(visible)){
+     $('#'+layer+'-count').textContent=layer==='vote'&&!ballot?0:current.edges.filter(edge=>edge.layer===layer).length;
+   }
+   $('#vote-label').textContent=voteLabel||'投票';
    $('#frame-position').textContent=`${cursor+1} / ${frames.length} 段`;
    $('#current-time').textContent=current.frame.timestamp;
    $('#timeline').value=cursor;
@@ -428,7 +456,12 @@
  $('#play').addEventListener('click',()=>playing?pause():start());
  $('#previous').addEventListener('click',()=>seek(cursor-1));$('#next').addEventListener('click',()=>seek(cursor+1));
  $('#timeline').addEventListener('input',event=>seek(event.target.value));
- for(const id of ['jump-campaign','jump-election'])$('#'+id).addEventListener('click',event=>{focus=null;$('#campaign-details').open=true;seek(frameIndex.get(event.currentTarget.dataset.utterance));});
+ for(const id of ['jump-campaign','jump-election'])$('#'+id).addEventListener('click',event=>{
+   focus=null;
+   if(id==='jump-election')focusGroupId=null;
+   $('#campaign-details').open=true;
+   seek(frameIndex.get(event.currentTarget.dataset.utterance));
+ });
  $('#speed').addEventListener('change',schedule);
  $('#restart').addEventListener('click',()=>{pause();cursor=0;selectedEdge=null;focus=null;start();});
  for(const layer of Object.keys(visible))$('#layer-'+layer).addEventListener('change',event=>{
@@ -439,6 +472,10 @@
  $('#group-layout').addEventListener('change',event=>{
    grouped=event.target.checked;
    if(!grouped)focusGroupId=null;
+   render();
+ });
+ $('#group-evidence-only').addEventListener('change',event=>{
+   evidenceOnly=event.target.checked;
    render();
  });
  $('#reveal-roles').addEventListener('change',event=>{reveal=event.target.checked;render();});
@@ -463,7 +500,7 @@
    download(`${data.game_id||'H1'}_第${current.day}天_${current.frame.timestamp.replaceAll(':','-')}.svg`,new XMLSerializer().serializeToString(clone),'image/svg+xml;charset=utf-8');toast('已下载当前网络图');
  });
  $('#download-edges').addEventListener('click',()=>{
-   const rows=[['game_id','day','timestamp','source','target','layer','evidence_id'],...shownEdges().filter(relevant).map(e=>[data.game_id||'H1',current.day,current.frame.timestamp,e.source,e.target,e.layer,e.event.event_id||e.event.vote_id])];
+   const rows=[['game_id','day','timestamp','source','target','layer','evidence_id'],...graphDisplayEdges().filter(relevant).map(e=>[data.game_id||'H1',current.day,current.frame.timestamp,e.source,e.target,e.layer,e.event.event_id||e.event.vote_id])];
    download(`${data.game_id||'H1'}_第${current.day}天_当前边表.csv`,'\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8');toast('已下载当前可见关系');
  });
  const selector=$('#game-select');
