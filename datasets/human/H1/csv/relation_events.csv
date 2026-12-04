@@ -151,7 +151,7 @@ H1-R0149,H1,1,last_words,H1-U050,50,28:00,1680,H1-P01,H1-P12,suspect,alternative
 H1-R0150,H1,2,discussion,H1-U054,54,29:19,1759,H1-P10,H1-P01,suspect,conditional,1 号是狼走的,29,36,171,0,0,AI_first_pass,,
 H1-R0151,H1,2,discussion,H1-U055,55,30:05,1805,H1-P10,H1-P01,suspect,conditional,就现在就假定第一种情况， 1 号是狼走的嘛,7,28,174,0,0,AI_first_pass,,
 H1-R0152,H1,2,discussion,H1-U055,55,30:05,1805,H1-P10,H1-P11,support,conditional,我们现在就认定 11 号是我们的预言家啊,29,49,174,0,1,AI_first_pass,,整段主动采用假设继续游戏，严格主分析排除；可作宽口径敏感性分析。
-H1-R0153,H1,2,discussion,H1-U055,55,30:05,1805,H1-P10,H1-P09,propose_vote,proposal,这轮我认为可以先出 9 号,178,191,174,0,0,AI_first_pass,,
+H1-R0153,H1,2,discussion,H1-U055,55,30:05,1805,H1-P10,H1-P09,suspect,asserted,这轮我认为可以先出 9 号,178,191,174,1,0,user_reviewed,suspect,2026-12-04用户逐条复核：本轮明确提出先出9号，按10号对9号的当前怀疑纳入。原AI编码为放逐建议；实际投票仍由票表记录。
 H1-R0154,H1,2,discussion,H1-U056,56,30:58,1858,H1-P09,H1-P11,suspect,ambiguous,如果 11 号是真的预言家的话，她会不挨刀吗？,61,84,177,0,1,AI_first_pass,,质疑身份，下一段才明确称狼。
 H1-R0155,H1,2,discussion,H1-U057,57,31:30,1890,H1-P09,H1-P02,support,asserted,我觉得其实他是一个思想被迷惑的平民,67,84,180,1,0,AI_first_pass,,
 H1-R0156,H1,2,discussion,H1-U057,57,31:30,1890,H1-P09,H1-P06,undetermined,asserted,5 号、 6 号我不知道， 6 号， 6 号在做好事,93,119,180,1,0,AI_first_pass,,

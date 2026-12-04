@@ -1,0 +1,53 @@
+[
+  {
+    "date": "2026-12-04",
+    "confirmed_by": "用户",
+    "reason": "用户明确指出第一期第一局30:05“出9”应标记怀疑9。",
+    "before": {
+      "event_id": "H1-R0153",
+      "game_id": "H1",
+      "day": 2,
+      "phase": "discussion",
+      "utterance_id": "H1-U055",
+      "utterance_order": 55,
+      "timestamp": "30:05",
+      "time_seconds": 1805,
+      "source": "H1-P10",
+      "target": "H1-P09",
+      "relation": "propose_vote",
+      "assertion_mode": "proposal",
+      "evidence_quote": "这轮我认为可以先出 9 号",
+      "evidence_char_start": 178,
+      "evidence_char_end": 191,
+      "source_line_start": 174,
+      "main_eligible": 0,
+      "needs_review": 0,
+      "coding_status": "AI_first_pass",
+      "reviewer_decision": "",
+      "notes": ""
+    },
+    "after": {
+      "event_id": "H1-R0153",
+      "game_id": "H1",
+      "day": 2,
+      "phase": "discussion",
+      "utterance_id": "H1-U055",
+      "utterance_order": 55,
+      "timestamp": "30:05",
+      "time_seconds": 1805,
+      "source": "H1-P10",
+      "target": "H1-P09",
+      "relation": "suspect",
+      "assertion_mode": "asserted",
+      "evidence_quote": "这轮我认为可以先出 9 号",
+      "evidence_char_start": 178,
+      "evidence_char_end": 191,
+      "source_line_start": 174,
+      "main_eligible": 1,
+      "needs_review": 0,
+      "coding_status": "user_reviewed",
+      "reviewer_decision": "suspect",
+      "notes": "2026-12-04用户逐条复核：本轮明确提出先出9号，按10号对9号的当前怀疑纳入。原AI编码为放逐建议；实际投票仍由票表记录。"
+    }
+  }
+]

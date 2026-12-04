@@ -1,5 +1,5 @@
 {
-  "verified_at": "2026-11-27T14:36:18+08:00",
+  "verified_at": "2026-12-04T11:13:03+08:00",
   "result": "PASS",
   "source_sha256": "3bd6d4a6ae8b1cc9722b4b9bccd2da15562f11a499b59b7d0c14549f581100e1",
   "counts": {
@@ -9,13 +9,13 @@
     "relation_events": 255,
     "votes": 48,
     "key_events": 51,
-    "review_issues": 16,
+    "review_issues": 17,
     "snapshot_dyads": 432,
-    "network_edges": 94,
+    "network_edges": 95,
     "data_dictionary": 123
   },
   "xlsx_sheets": 11,
-  "xlsx_cells_compared_to_csv": 16593,
+  "xlsx_cells_compared_to_csv": 16610,
   "matrix_files": 16,
   "graphml_files": 6,
   "checks": [

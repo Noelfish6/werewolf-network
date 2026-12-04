@@ -19,7 +19,7 @@ dist/ 是同一页面的分文件版本，供本地服务器或私有站点使�
 - 页面空白处的空格播放/暂停，左右方向键逐段；控件保留原生键盘操作。
 
 数据口径
-- H1保留原有研究表格及94条快照边；H3/H6/H8来自新增逐字稿的完整语义注释。
+- H1原有94条快照边保留；2026-12-04根据用户确认增加10号对9号的怀疑后共95条；H3/H6/H8来自新增逐字稿的完整语义注释。
 - 新增局只有夜间/终局公告而没有公开讨论的白天标NA_NO_DISCUSSION，不当作观测零值。
 - H3/H6/H8的存活状态按公开事件推进，当前在场玩家形成身份关系网络；真实投票保留记录。
 - 注释与完整研究文件位于datasets/human/；可按原话复核，视频不纳入repo。
@@ -45,3 +45,5 @@ python3 build-offline.py
 node --test tests/*.test.cjs
 python3 tests/test_human_compiler.py
 工作簿：使用bundled @oai/artifact-tool运行scripts/build-human-workbooks.mjs H3/H6/H8；python3 scripts/verify-human-data.py核对保存后的全部数据单元。
+
+用户复核修订（2026-12-04）：第一期第一局30:05“这轮我认为可以先出9号”按10号酒神怀疑9号毛毛编码。记录H1-R0153标user_reviewed，原AI分类和修订依据见H1 evidence/user_coding_corrections.json。实际投票未变。

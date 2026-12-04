@@ -762,6 +762,16 @@
   {
     "game_id": "H1",
     "day": 2,
+    "Source": "H1-P10",
+    "Target": "H1-P09",
+    "Type": "Directed",
+    "Weight": 1,
+    "Layer": "suspect",
+    "last_event_id": "H1-R0153"
+  },
+  {
+    "game_id": "H1",
+    "day": 2,
     "Source": "H1-P11",
     "Target": "H1-P02",
     "Type": "Directed",

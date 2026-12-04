@@ -83,3 +83,12 @@ test('withdrawals retain exact source evidence without assigning the unknown voi
  }
  assert.equal(data.campaign_events.find(e=>e.actor==='H1-P08').utterance_id,'H1-U017');
 });
+test('H1 at 30:05 marks the reviewed elimination recommendation as suspicion of player 9',()=>{
+ const frames=ready(),at=id=>engine.stateAt(data,frames,frames.findIndex(f=>f.utterance_id===id));
+ const earlier=at('H1-U054'),now=at('H1-U055');
+ assert.equal(earlier.edges.some(e=>e.source==='H1-P10'&&e.target==='H1-P09'&&e.layer==='suspect'),false);
+ const edge=now.edges.find(e=>e.source==='H1-P10'&&e.target==='H1-P09'&&e.layer==='suspect');
+ assert.ok(edge,'10号建议先出9号，用户已确认为怀疑9号');
+ assert.equal(edge.utterance_id,'H1-U055');assert.equal(edge.quote,'这轮我认为可以先出 9 号');
+ assert.equal(now.edges.some(e=>e.layer==='vote'&&e.source==='H1-P10'),false,'放逐建议不伪造实际投票');
+});

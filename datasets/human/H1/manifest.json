@@ -12,9 +12,9 @@
     "relation_events": 255,
     "votes": 48,
     "key_events": 51,
-    "review_issues": 16,
+    "review_issues": 17,
     "snapshot_dyads": 432,
-    "network_edges": 94
+    "network_edges": 95
   },
   "coding_status": "AI_first_pass_not_independently_validated",
   "source_video_reviewed": false,
@@ -29,7 +29,7 @@
     "432 directed dyad-day cells",
     "unknowns not coerced to zero"
   ],
-  "reviewer_decisions_recorded": 0,
+  "reviewer_decisions_recorded": 1,
   "source_video_review_scope": "仅抽帧核对7号、12号昵称；未完成全局视频复核。",
   "nickname_verifications": [
     {
@@ -48,5 +48,15 @@
     }
   ],
   "original_source_file": "13437134953549679.md",
-  "source_path": "原始资料/人类玩家/第一期第一局/第一期第一局_逐字稿.md"
+  "source_path": "原始资料/人类玩家/第一期第一局/第一期第一局_逐字稿.md",
+  "user_coding_reviews": [
+    {
+      "event_id": "H1-R0153",
+      "utterance_id": "H1-U055",
+      "date": "2026-12-04",
+      "decision": "suspect",
+      "source": "H1-P10",
+      "target": "H1-P09"
+    }
+  ]
 }

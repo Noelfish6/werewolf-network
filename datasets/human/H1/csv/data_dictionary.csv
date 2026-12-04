@@ -57,7 +57,7 @@ relation_events,evidence_char_end,integer,引文终止字符偏移，左闭右�
 relation_events,source_line_start,integer,原始Markdown起始行，1起算。,空字段；不可直接填0,21
 relation_events,main_eligible,integer,在公开投票前、非自我关系、asserted且属支持/怀疑/未定/撤回的候选=1；不等同最终快照边。,空字段；不可直接填0,0
 relation_events,needs_review,integer,需优先核查的语义、指代或转写问题=1；0也仍是AI初次编码，并非人工确认。,空字段；不可直接填0,0
-relation_events,coding_status,string,AI_first_pass表示AI初次语义编码，尚无独立人际一致性验证。,空字段；不可直接填0,AI_first_pass
+relation_events,coding_status,string,AI_first_pass为AI初次语义编码；user_reviewed为用户逐条确认的修订，不代表整表已完成独立复核。,空字段；不可直接填0,AI_first_pass
 relation_events,reviewer_decision,string,人工决策：空白/keep保留；drop排除；support/suspect/undetermined/retract_support/retract_suspect改写。须运行rebuild_networks.py才重算。,空字段；不可直接填0,
 relation_events,notes,string,编码理由、指代处理或限制；不是原话。,空字段；不可直接填0,原文将邵帮主误称10号；按姓名解析为11号。反问可能性不记明确怀疑。
 votes,vote_id,string,单次投票状态记录ID，4次票型各12人，共48行。,空字段；不可直接填0,H1-V001
@@ -98,7 +98,7 @@ review_issues,utterance_ids,string,问题涉及段落ID，竖线分隔。,空字
 review_issues,timestamps,string,对应时间戳。,空字段；不可直接填0,04:24|06:35|13:04|17:28|24:29|34:17|38:06|41:49|47:08|50:40|53:20
 review_issues,description,string,需要核查的具体问题。,空字段；不可直接填0,原发言人4混合了座位4、7、11号。
 review_issues,handling,string,当前采用的保守处理。,空字段；不可直接填0,逐段按发言顺序、自述身份、警长归票语境还原，保留原标签及contextual标记。
-review_issues,status,string,open尚未人工解决。,空字段；不可直接填0,open
+review_issues,status,string,open待核查；resolved已根据明确证据或用户确认解决，见reviewer和resolution。,空字段；不可直接填0,open
 review_issues,reviewer,string,人工复核者，初始留空。,空字段；不可直接填0,
 review_issues,resolution,string,核查结论，初始留空。,空字段；不可直接填0,
 snapshot_dyads,game_id,string,对局编号；本局固定H1，不与其他局同号玩家合并。,空字段；不可直接填0,H1
