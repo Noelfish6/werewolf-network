@@ -13,16 +13,30 @@
  let cursor=E.snapshotIndex(frames,1,data), current, focus=null, selectedEdge=null, reveal=false, playing=false,timer=null;
  const visible={support:true,suspect:true,vote:true};
  let view='replay';
- let nodePosition=new Map();
- function updatePositions(){nodePosition=new Map(data.players.map(p=>{const angle=-Math.PI/2+(Number(p.seat)-1)*Math.PI/6;return[p.player_id,{x:430+263*Math.cos(angle),y:370+263*Math.sin(angle),angle}];}));}
+ let basePositions, nodePosition, layoutAnimation;
+ let grouped=false, focusGroupId=null, groupFrames=[];
+ let stanceGroups=[], groupChanges, memberships=new Map();
+ const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+ function updatePositions(){
+   layoutAnimation?.stop();
+   basePositions=new Map(data.players.map(p=>{
+     const angle=-Math.PI/2+(Number(p.seat)-1)*Math.PI/6;
+     return [p.player_id,{x:430+263*Math.cos(angle),y:370+263*Math.sin(angle),angle}];
+   }));
+   nodePosition=basePositions;
+   groupFrames=[];
+   focusGroupId=null;
+ }
  updatePositions();
  const svg=d3.select('#network'), defs=svg.append('defs');
  for(const layer of Object.keys(colors)){
    defs.append('marker').attr('id','arrow-'+layer).attr('viewBox','0 0 10 10').attr('refX',9).attr('refY',5).attr('markerWidth',5.5).attr('markerHeight',5.5).attr('orient','auto')
      .append('path').attr('d','M0,0 L10,5 L0,10 Z').attr('fill',colors[layer]);
  }
- const graph=svg.append('g'),edgeLayer=graph.append('g').attr('class','edges');
- graph.append('circle').attr('class','orbit').attr('cx',430).attr('cy',370).attr('r',263);
+ const graph=svg.append('g');
+ const groupLayer=graph.append('g').attr('class','stance-boundaries');
+ const edgeLayer=graph.append('g').attr('class','edges');
+ const orbit=graph.append('circle').attr('class','orbit').attr('cx',430).attr('cy',370).attr('r',263);
  const center=graph.append('g').attr('aria-hidden','true');
  center.append('circle').attr('cx',430).attr('cy',370).attr('r',43).attr('fill','var(--bg)').attr('opacity',.93);
  center.append('text').attr('class','center-label').attr('x',430).attr('y',367);
@@ -44,11 +58,68 @@
  function toast(text){const n=$('#toast');n.textContent=text;n.classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>n.classList.remove('visible'),2300);}
  function shownEdges(){return current.edges.filter(e=>visible[e.layer]);}
  function relevant(edge){return !focus||edge.source===focus||edge.target===focus;}
- function choosePlayer(id){selectedEdge=null;focus=focus===id?null:id;render();}
- function chooseEdge(edge){selectedEdge=edge.id;render();}
+ function choosePlayer(id){focusGroupId=null;selectedEdge=null;focus=focus===id?null:id;render();}
+ function chooseEdge(edge){focusGroupId=null;selectedEdge=edge.id;render();}
+ function chooseGroup(id){
+   pause();
+   selectedEdge=null;
+   focus=null;
+   focusGroupId=focusGroupId===id?null:id;
+   render();
+   if(focusGroupId){
+     $('#inspector-title').focus({preventScroll:true});
+     $('#inspector-title').scrollIntoView({block:'nearest'});
+   }
+ }
+ function reasonLabel(reason){return `共同${words[reason.layer]} ${seat(reason.target)}号`;}
+ function groupLabel(group){return group.reasons.map(reasonLabel).join('、');}
+ function campCode(player){return player.true_camp==='wolf'?'wolf':player.true_camp==='good'?'good':'unknown';}
+ function updateGroups(){
+   stanceGroups=[];
+   groupChanges=null;
+   memberships=new Map();
+   if(!grouped)return basePositions;
+
+   // Cache from the start of the game, so a jump and a full replay use identical positions.
+   for(let i=groupFrames.length;i<=cursor;i++){
+     const state=i===cursor?current:E.stateAt(data,frames,i);
+     const groups=window.StanceGroups.groupsAt(state,visible);
+     const previous=groupFrames[i-1]?.day===state.day?groupFrames[i-1]:null;
+     const signature=groups.map(group=>group.id+':'+group.members.join(',')).join('/');
+     const positions=signature===previous?.signature?previous.positions:
+       window.StanceLayout.positions(basePositions,groups,previous?.positions);
+     groupFrames.push({day:state.day,groups,signature,positions,
+       changes:window.StanceGroups.groupChanges(previous?.groups||[],groups)});
+   }
+   const frame=groupFrames[cursor];
+   stanceGroups=frame.groups;
+   groupChanges=frame.changes;
+   for(const group of stanceGroups)for(const member of group.members){
+     if(!memberships.has(member))memberships.set(member,[]);
+     memberships.get(member).push(group);
+   }
+   if(!stanceGroups.some(group=>group.id===focusGroupId))focusGroupId=null;
+   return frame.positions;
+ }
+ function renderGroupControls(){
+   $('#stance-group-controls').hidden=!grouped;
+   if(!grouped)return;
+   const overlapping=[...memberships.values()].filter(value=>value.length>1).length;
+   const changes=[];
+   if(groupChanges?.joined.size)changes.push(`${groupChanges.joined.size} 人新增归属`);
+   if(groupChanges?.left.size)changes.push(`${groupChanges.left.size} 人失去既有归属`);
+   $('#stance-group-summary').textContent=stanceGroups.length?
+     [`${stanceGroups.length} 个群组`,overlapping?`${overlapping} 人跨群组`:'',...changes].filter(Boolean).join(' · '):
+     ['暂无共同立场群组',...changes].join(' · ');
+   d3.select('#stance-group-list').selectAll('button').data(stanceGroups,g=>g.id).join('button')
+     .attr('type','button').attr('class','stance-group-button')
+     .attr('aria-pressed',g=>String(g.id===focusGroupId))
+     .text(g=>`${groupLabel(g)} · ${g.members.length} 人`)
+     .on('click',(_,g)=>chooseGroup(g.id));
+ }
  function keyActivate(event,fn){if(event.key==='Enter'||event.key===' '){event.preventDefault();fn();}}
  function curve(edge){
-   const a=nodePosition.get(edge.source),b=nodePosition.get(edge.target),dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy),ux=dx/length,uy=dy/length;
+   const a=nodePosition.get(edge.source),b=nodePosition.get(edge.target),dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy)||1,ux=dx/length,uy=dy/length;
    const layerOffset={support:-12,suspect:6,vote:25}[edge.layer];
    const bow=Math.min(90,length*.15)+layerOffset;
    const x1=a.x+ux*28,y1=a.y+uy*28,x2=b.x-ux*30,y2=b.y-uy*30;
@@ -56,6 +127,26 @@
    return `M${x1},${y1}Q${cx},${cy} ${x2},${y2}`;
  }
  function renderGraph(){
+   const targetPositions=updateGroups();
+   renderGroupControls();
+   orbit.attr('visibility',grouped?'hidden':'visible');
+   $('#network-description').textContent=grouped?
+     '玩家按共同公开立场聚拢。点击群组轮廓可查看确切成员和证据。':
+     '玩家按座位号顺时针排列。选择玩家可以聚焦关系，选择连线可以查看原话。';
+   const activeGroup=stanceGroups.find(group=>group.id===focusGroupId);
+   const hulls=groupLayer.selectAll('path.stance-boundary').data(stanceGroups,g=>g.id).join('path')
+     .attr('class',g=>{
+       const firstLayer=g.reasons[0].layer;
+       const tone=g.reasons.every(reason=>reason.layer===firstLayer)?firstLayer:'mixed';
+       return `stance-boundary ${tone}`+(g.id===focusGroupId?' is-active':'')+
+         (groupChanges?.changedGroupIds.has(g.id)?' has-changed':'')+(activeGroup&&g!==activeGroup?' is-muted':'');
+     })
+     .attr('role','button').attr('tabindex',0).attr('aria-pressed',g=>String(g.id===focusGroupId))
+     .attr('aria-label',g=>`${groupLabel(g)}，${g.members.length}人，查看群组证据`)
+     .on('click',(event,g)=>{event.stopPropagation();chooseGroup(g.id);})
+     .on('keydown',(event,g)=>keyActivate(event,()=>chooseGroup(g.id)));
+   hulls.order();
+   hulls.filter(g=>g===activeGroup).raise();
    const edges=shownEdges();
    const groups=edgeLayer.selectAll('g.edge').data(edges,e=>e.id).join(enter=>{
      const g=enter.append('g').attr('class','edge');
@@ -67,7 +158,6 @@
        .on('pointerleave',()=>styleEdges());
      g.append('title');return g;
    });
-   groups.selectAll('path').attr('d',e=>curve(e));
    groups.select('.edge-visual').attr('stroke',e=>colors[e.layer]).attr('stroke-dasharray',e=>e.layer==='suspect'?'6 5':e.layer==='vote'?'1 5':null).attr('marker-end',e=>'url(#arrow-'+e.layer+')');
    groups.select('.edge-hit').attr('tabindex',e=>focus&&relevant(e)?0:-1).attr('aria-label',e=>`${seat(e.source)}号${words[e.layer]}${seat(e.target)}号，${e.timestamp}，查看原话`);
    groups.select('title').text(e=>`${name(e.source)} ${words[e.layer]} ${name(e.target)}\n${e.timestamp}：${quote(e)}`);
@@ -79,33 +169,79 @@
      g.append('circle').attr('class','seat-disc').attr('r',24);
      g.append('text').attr('class','seat-number').text(p=>p.seat);
      g.append('text').attr('class','player-name');g.append('text').attr('class','role-label');g.append('text').attr('class','campaign-label');
+     const camp=g.append('g').attr('class','stance-camp-tag').attr('transform','translate(19,-18)').attr('aria-hidden','true');
+     camp.append('circle').attr('r',10);
+     camp.append('text');
      const out=g.append('g').attr('class','out-indicator').attr('transform','translate(18,18)');
      out.append('circle').attr('class','out-mark').attr('r',7);out.append('path').attr('class','out-cross').attr('d','M-2.5,-2.5 L2.5,2.5 M-2.5,2.5 L2.5,-2.5');
      g.append('title');return g;
    });
-   nodes.attr('transform',p=>{const pos=nodePosition.get(p.player_id);return `translate(${pos.x},${pos.y})`;})
-     .classed('selected',p=>p.player_id===focus).classed('is-out',p=>current.out.has(p.player_id))
+   nodes.classed('selected',p=>p.player_id===focus).classed('is-out',p=>current.out.has(p.player_id))
+     .classed('no-stance-group',p=>grouped&&!memberships.has(p.player_id))
+     .classed('stance-member',p=>Boolean(activeGroup?.members.includes(p.player_id)))
+     .classed('stance-joined',p=>Boolean(groupChanges?.joined.has(p.player_id)))
+     .classed('stance-left',p=>Boolean(groupChanges?.left.has(p.player_id)))
      .attr('aria-pressed',p=>String(p.player_id===focus))
-     .attr('aria-label',p=>name(p.player_id)+(campaignLabel(p.player_id)?'，'+campaignLabel(p.player_id):'')+(current.out.has(p.player_id)?'，已出局':'')+(reveal?'，'+E.roleLabel(p,true):'')+'，聚焦关系');
+     .attr('aria-label',p=>name(p.player_id)+(campaignLabel(p.player_id)?'，'+campaignLabel(p.player_id):'')+
+       (current.out.has(p.player_id)?'，已出局':'')+(grouped?`，${memberships.get(p.player_id)?.length||0}个群组`:'')+
+       (reveal?'，'+E.roleLabel(p,true):'')+'，聚焦关系');
    nodes.select('.speaker-halo').attr('visibility',p=>p.player_id===current.frame.speaker_id?'visible':'hidden');
    nodes.select('.out-indicator').attr('visibility',p=>current.out.has(p.player_id)?'visible':'hidden');
    nodes.select('.player-name').attr('x',p=>labelPosition(p).x).attr('y',p=>labelPosition(p).y).attr('text-anchor',p=>labelPosition(p).anchor).text(p=>p.display_name);
-   nodes.select('.role-label').attr('x',p=>labelPosition(p).x).attr('y',p=>labelPosition(p).y+(labelPosition(p).y>20&&campaignLabel(p.player_id)?35:15)).attr('text-anchor',p=>labelPosition(p).anchor).text(p=>E.roleLabel(p,reveal));
-   nodes.select('.campaign-label').attr('x',p=>labelPosition(p).x).attr('y',p=>labelPosition(p).y+(labelPosition(p).y>20?19:-20)).attr('text-anchor',p=>labelPosition(p).anchor).text(p=>campaignLabel(p.player_id));
+   nodes.select('.role-label').attr('x',p=>labelPosition(p).x).attr('y',p=>labelPosition(p).y+(labelPosition(p).y>20&&campaignLabel(p.player_id)?35:15)).attr('text-anchor',p=>labelPosition(p).anchor).text(p=>E.roleLabel(p,reveal&&!grouped));
+   nodes.select('.campaign-label').attr('x',p=>labelPosition(p).x).attr('y',p=>grouped?-36:labelPosition(p).y+(labelPosition(p).y>20?19:-20)).attr('text-anchor',p=>labelPosition(p).anchor).text(p=>campaignLabel(p.player_id));
+   const campTags=nodes.select('.stance-camp-tag').attr('visibility',grouped&&reveal?'visible':'hidden')
+     .attr('class',p=>`stance-camp-tag ${campCode(p)}${p.camp_status==='confirmed'?' confirmed':''}`);
+   campTags.select('text').text(p=>grouped&&reveal?({good:'好',wolf:'狼',unknown:'?'})[campCode(p)]:'');
    nodes.select('title').text(p=>name(p.player_id)+(campaignLabel(p.player_id)?' · '+campaignLabel(p.player_id):'')+(current.out.has(p.player_id)?' · 已出局':'')+(reveal?'\n'+E.roleLabel(p,true):''));
    center.select('.center-label').text(`第 ${current.day} 天`);
    center.select('.center-subtitle').text(`${12-current.out.size} 人在场`);
    const hasVisibleEdges=edges.some(relevant);
-   center.attr('visibility',hasVisibleEdges?'visible':'hidden');
+   center.attr('visibility',hasVisibleEdges&&!grouped?'visible':'hidden');
    $('#graph-empty').hidden=hasVisibleEdges;
    const noDiscussion=data.lifecycle_mode==='events'&&!frames.some(f=>Number(f.day)===current.day&&['campaign','discussion'].includes(f.phase)&&f.speaker_id);
    if(!$('#graph-empty').hidden)$('#graph-empty .graph-empty-title').textContent=noDiscussion?'本日没有公开讨论':focus?`${seat(focus)}号当前没有可见连线`:'当前没有可见连线';
    $('#graph-empty .graph-empty-hint').textContent=noDiscussion?'仅记录夜间或终局事件，没有身份立场观测。':'打开关系图层，或拖动时间线查看其他发言。';
-   $('#clear-focus').hidden=!focus;
-   $('#focus-summary').textContent=focus?`${name(focus)} · ${edges.filter(relevant).length} 条可见关系`:'点击玩家聚焦，点击连线查看原话';
+   $('#clear-focus').hidden=!focus&&!activeGroup;
+   $('#clear-focus').textContent=activeGroup?'取消群组聚焦':'显示所有玩家';
+   $('#focus-summary').textContent=activeGroup?`${groupLabel(activeGroup)} · ${activeGroup.members.length} 位成员`:
+     focus?`${name(focus)} · ${edges.filter(relevant).length} 条可见关系`:
+     grouped?'点击轮廓核对成员，点击连线查看原话':'点击玩家聚焦，点击连线查看原话';
    styleEdges();
+   moveGraph(targetPositions,nodes,groups,hulls);
  }
- function labelPosition(p){const a=nodePosition.get(p.player_id).angle,c=Math.cos(a),s=Math.sin(a);return{x:c*42,y:s*40+(s>-.2?4:0),anchor:Math.abs(c)<.1?'middle':c>0?'start':'end'};}
+ function labelPosition(p){
+   if(grouped)return {x:0,y:41,anchor:'middle'};
+   const a=basePositions.get(p.player_id).angle,c=Math.cos(a),s=Math.sin(a);
+   return {x:c*42,y:s*40+(s>-.2?4:0),anchor:Math.abs(c)<.1?'middle':c>0?'start':'end'};
+ }
+ function moveGraph(target,nodes,edges,hulls){
+   layoutAnimation?.stop();
+   const paint=positions=>{
+     nodePosition=positions;
+     nodes.attr('transform',p=>{
+       const {x,y}=positions.get(p.player_id);
+       return `translate(${x},${y})`;
+     });
+     edges.selectAll('path').attr('d',curve);
+     hulls.attr('d',group=>window.StanceLayout.hullPath(group.members,positions));
+   };
+   const source=nodePosition;
+   const moving=[...target].some(([id,end])=>{
+     const start=source.get(id);
+     return start&&(Math.abs(start.x-end.x)>.5||Math.abs(start.y-end.y)>.5);
+   });
+   if(!moving||reducedMotion.matches){paint(target);return;}
+   paint(source);
+   layoutAnimation=d3.timer(elapsed=>{
+     if(elapsed>=195){paint(target);layoutAnimation.stop();return;}
+     const t=d3.easeCubicOut(elapsed/195);
+     paint(new Map([...target].map(([id,end])=>{
+       const start=source.get(id)||end;
+       return [id,{x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t}];
+     })));
+   });
+ }
  function styleEdges(){
    edgeLayer.selectAll('.edge-visual').attr('opacity',e=>selectedEdge?(e.id===selectedEdge?1:.075):focus?(relevant(e)?.9:.045):e.layer==='vote'?.73:.43)
      .attr('stroke-width',e=>e.id===selectedEdge?3:focus&&relevant(e)?2.1:e.utterance_id===current.frame.utterance_id?2.2:e.layer==='vote'?1.8:1.3);
@@ -164,8 +300,23 @@
  function renderInspector(){
    const content=$('#inspector-content');content.replaceChildren();
    const edge=selectedEdge?shownEdges().find(e=>e.id===selectedEdge):null;
-   $('#clear-edge').hidden=!edge;
-   if(edge){
+   const group=stanceGroups.find(item=>item.id===focusGroupId);
+   $('#clear-edge').hidden=!edge&&!group;
+   if(group){
+     $('#inspector-title').textContent='群组证据';
+     content.append(el('strong','',groupLabel(group)));
+     const members=el('div','stance-members');
+     for(const id of group.members){
+       const player=playerById.get(id);
+       const button=el('button','stance-group-button',name(id));
+       button.type='button';
+       button.addEventListener('click',()=>choosePlayer(id));
+       members.append(button);
+       if(reveal)button.append(el('small','',E.roleLabel(player,true)));
+     }
+     content.append(members);
+     for(const reason of group.reasons)listEdges(content,reason.edges,reasonLabel(reason)+' · '+playerById.get(reason.target).display_name);
+   }else if(edge){
      $('#inspector-title').textContent='关系证据';
      content.append(el('div','edge-kind '+edge.layer,words[edge.layer]+(edge.layer==='vote'?` · ${current.ballot==='sheriff'?'选警票':'放逐票'}`:' · 公开身份立场')));
      content.append(speakerCard(edge.source,`${words[edge.layer]} ${name(edge.target)}`));
@@ -175,6 +326,17 @@
    }else if(focus){
      $('#inspector-title').textContent='玩家关系';
      content.append(speakerCard(focus,current.out.has(focus)?'当前已出局，座位仍保留':'当前仍在场'));
+     if(grouped){
+       const ownGroups=memberships.get(focus)||[];
+       if(ownGroups.length){
+         const buttons=el('div','stance-members');
+         for(const item of ownGroups){
+           const b=el('button','stance-group-button',groupLabel(item));
+           b.type='button';b.addEventListener('click',()=>chooseGroup(item.id));buttons.append(b);
+         }
+         content.append(el('div','section-label',`当前属于 ${ownGroups.length} 个群组`),buttons);
+       }
+     }
      if(current.election.candidates.includes(focus)){
        const e=current.election,withdrawal=e.withdrawals.find(k=>k.actor===focus),r=el('div','player-election');
        r.append(el('strong','',focus===e.winner?'警长竞选 · 当选警长':withdrawal?'警长竞选 · 已退水':e.winner?'警长竞选 · 最终候选':'警长竞选 · 参选'));
@@ -251,18 +413,27 @@
  for(const id of ['jump-campaign','jump-election'])$('#'+id).addEventListener('click',event=>{focus=null;$('#campaign-details').open=true;seek(frameIndex.get(event.currentTarget.dataset.utterance));});
  $('#speed').addEventListener('change',schedule);
  $('#restart').addEventListener('click',()=>{pause();cursor=0;selectedEdge=null;focus=null;start();});
- for(const layer of Object.keys(visible))$('#layer-'+layer).addEventListener('change',event=>{visible[layer]=event.target.checked;render();});
+ for(const layer of Object.keys(visible))$('#layer-'+layer).addEventListener('change',event=>{
+   visible[layer]=event.target.checked;
+   if(layer!=='vote')groupFrames=[];
+   render();
+ });
+ $('#group-layout').addEventListener('change',event=>{
+   grouped=event.target.checked;
+   if(!grouped)focusGroupId=null;
+   render();
+ });
  $('#reveal-roles').addEventListener('change',event=>{reveal=event.target.checked;render();});
- $('#clear-focus').addEventListener('click',()=>{focus=null;selectedEdge=null;render();});
- $('#clear-edge').addEventListener('click',()=>{focus=null;selectedEdge=null;render();});
+ $('#clear-focus').addEventListener('click',()=>{focus=null;selectedEdge=null;focusGroupId=null;render();});
+ $('#clear-edge').addEventListener('click',()=>{focus=null;selectedEdge=null;focusGroupId=null;render();});
  $('#reset-view').addEventListener('click',()=>{svg.call(zoom.transform,d3.zoomIdentity);});
- svg.on('click.clear',event=>{if(event.target===svg.node()){focus=null;selectedEdge=null;render();}});
+ svg.on('click.clear',event=>{if(event.target===svg.node()){focus=null;selectedEdge=null;focusGroupId=null;render();}});
  document.addEventListener('keydown',event=>{
    if(view!=='replay'||event.target.closest('input,select,textarea,button,summary,[role="button"],dialog')||$('#method-dialog').open)return;
    if(event.key===' '){event.preventDefault();playing?pause():start();}
    if(event.key==='ArrowLeft'){event.preventDefault();seek(cursor-1);}
    if(event.key==='ArrowRight'){event.preventDefault();seek(cursor+1);}
-   if(event.key==='Escape'){focus=null;selectedEdge=null;render();}
+   if(event.key==='Escape'){focus=null;selectedEdge=null;focusGroupId=null;render();}
  });
  const dialog=$('#method-dialog');$('#method-button').addEventListener('click',()=>dialog.showModal());$('#close-method').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
  function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=el('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);}
@@ -306,11 +477,13 @@
    const evidenceIndex=evidence?frameIndex.get(evidence.utterance_id):undefined;
    const destination=evidenceIndex??index??cursor;
    focus=playerId||null;
+   focusGroupId=null;
    if(playerId){
      for(const layer of ['support','suspect']){
        visible[layer]=true;
        $('#layer-'+layer).checked=true;
      }
+     groupFrames=[];
    }
    showView('replay');
    seek(destination);
@@ -321,6 +494,7 @@
      if(edge){
        visible[edge.layer]=true;
        $('#layer-'+edge.layer).checked=true;
+     if(edge.layer!=='vote')groupFrames=[];
        chooseEdge(edge);
      }
    }

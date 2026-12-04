@@ -230,3 +230,78 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
 .dyad-kind { min-width: 94px; }
 .dyad-evidence time { margin-left: 6px; font-size: 11px; color: var(--muted); }
 #return-dyads { margin-left: auto; }
+
+/* Group layout in the replay */
+.graph-view-controls {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 3px 14px;
+}
+.stance-group-controls {
+  margin: 5px 0 2px;
+  border-block: 1px solid var(--line);
+  font-size: 12px;
+}
+.stance-group-controls summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 10px;
+  padding: 7px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.stance-group-controls summary::-webkit-details-marker { display: none; }
+.stance-group-controls summary strong { font-weight: 650; }
+#stance-group-summary { color: var(--muted); }
+.stance-group-expand { margin-left: auto; color: var(--primary); white-space: nowrap; }
+.stance-group-expand:after { content: " ＋"; }
+.stance-group-controls[open] .stance-group-expand:after { content: " −"; }
+.stance-group-list, .stance-members { display: flex; flex-wrap: wrap; gap: 5px; }
+.stance-group-list { padding-bottom: 8px; }
+.stance-members { margin-top: 8px; }
+.stance-group-button {
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  text-align: left;
+  font-size: 11px;
+  color: var(--primary);
+}
+.stance-group-button small { display: block; color: var(--muted); }
+.stance-group-button[aria-pressed="true"] { background: var(--subtle); border-color: var(--primary); }
+.stance-boundary {
+  fill: var(--layer);
+  fill-opacity: .043;
+  stroke: var(--layer);
+  stroke-opacity: .31;
+  stroke-width: 1.5;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.stance-boundary.mixed { --layer: var(--primary); stroke-dasharray: 2 4; }
+.stance-boundary.suspect { stroke-dasharray: 6 4; }
+.stance-boundary.has-changed { stroke-opacity: .65; }
+.stance-boundary.is-muted { fill-opacity: .015; stroke-opacity: .16; }
+.stance-boundary:hover, .stance-boundary:focus-visible, .stance-boundary.is-active {
+  fill-opacity: .14;
+  stroke-opacity: .95;
+  stroke-width: 3;
+}
+.node.no-stance-group:not(.is-out) .seat-disc { fill: var(--surface); }
+.node.stance-member .seat-disc { stroke: var(--primary); stroke-width: 3; }
+.node.stance-joined .seat-disc { stroke: var(--primary); stroke-width: 2.5; }
+.node.stance-left .seat-disc { stroke: var(--muted); stroke-dasharray: 4 3; }
+.stance-camp-tag { pointer-events: none; color: var(--muted); }
+.stance-camp-tag.good { color: var(--support); }
+.stance-camp-tag.wolf { color: var(--suspect); }
+.stance-camp-tag circle { fill: var(--bg); stroke: currentColor; stroke-width: 1; stroke-dasharray: 2 1; }
+.stance-camp-tag.confirmed circle { stroke-dasharray: none; }
+.stance-camp-tag text { fill: currentColor; text-anchor: middle; dominant-baseline: central; font-size: 11px; font-weight: 650; }
+@media(max-width: 540px) {
+  .graph-heading { flex-wrap: wrap; }
+  .graph-view-controls { justify-content: flex-start; }
+  .stance-camp-tag text { font-size: 14px; }
+}
