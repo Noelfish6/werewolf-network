@@ -241,26 +241,36 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
 }
 .stance-group-controls {
   margin: 5px 0 2px;
+  padding: 8px 0 9px;
   border-block: 1px solid var(--line);
   font-size: 12px;
 }
-.stance-group-controls summary {
+.stance-group-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 3px 10px;
-  padding: 7px 0;
-  cursor: pointer;
-  list-style: none;
+  margin-bottom: 7px;
 }
-.stance-group-controls summary::-webkit-details-marker { display: none; }
-.stance-group-controls summary strong { font-weight: 650; }
+.stance-group-heading h3 { font-size: 12px; font-weight: 650; }
 #stance-group-summary { color: var(--muted); }
-.stance-group-expand { margin-left: auto; color: var(--primary); white-space: nowrap; }
-.stance-group-expand:after { content: " ＋"; }
-.stance-group-controls[open] .stance-group-expand:after { content: " −"; }
+.stance-group-category { display: flex; align-items: baseline; gap: 8px; min-height: 28px; }
+.stance-group-category + .stance-group-category { margin-top: 5px; }
+.stance-group-label {
+  display: flex;
+  flex: 0 0 76px;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 3px;
+  padding-left: 6px;
+  border-left: 2px solid var(--layer);
+  color: var(--layer);
+  white-space: nowrap;
+}
+.stance-group-count { font-size: 11px; font-variant-numeric: tabular-nums; }
+.stance-group-count, .stance-group-empty { color: var(--muted); }
 .stance-group-list, .stance-members { display: flex; flex-wrap: wrap; gap: 5px; }
-.stance-group-list { padding-bottom: 8px; }
+.stance-group-list:empty { display: none; }
 .stance-members { margin-top: 8px; }
 .stance-group-button {
   padding: 3px 7px;
@@ -272,6 +282,12 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
 }
 .stance-group-button small { display: block; color: var(--muted); }
 .stance-group-button[aria-pressed="true"] { background: var(--subtle); border-color: var(--primary); }
+.stance-group-list .stance-group-button { min-height: 28px; color: var(--ink); }
+.stance-group-list .stance-group-button[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--layer) 10%, var(--bg));
+  border-color: var(--layer);
+  color: var(--layer);
+}
 .stance-boundary {
   fill: var(--layer);
   fill-opacity: .043;
@@ -312,5 +328,6 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
 @media(max-width: 540px) {
   .graph-heading { flex-wrap: wrap; }
   .graph-view-controls { justify-content: flex-start; }
+  .stance-group-list .stance-group-button { min-height: 32px; }
   .stance-camp-tag text { font-size: 14px; }
 }

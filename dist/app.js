@@ -60,13 +60,13 @@
  function relevant(edge){return !focus||edge.source===focus||edge.target===focus;}
  function choosePlayer(id){focusGroupId=null;selectedEdge=null;focus=focus===id?null:id;render();}
  function chooseEdge(edge){focusGroupId=null;selectedEdge=edge.id;render();}
- function chooseGroup(id){
+ function chooseGroup(id,{scrollToEvidence=true}={}){
    pause();
    selectedEdge=null;
    focus=null;
    focusGroupId=focusGroupId===id?null:id;
    render();
-   if(focusGroupId){
+   if(focusGroupId&&scrollToEvidence){
      $('#inspector-title').focus({preventScroll:true});
      $('#inspector-title').scrollIntoView({block:'nearest'});
    }
@@ -111,11 +111,24 @@
    $('#stance-group-summary').textContent=stanceGroups.length?
      [`${stanceGroups.length} 个群组`,overlapping?`${overlapping} 人跨群组`:'',...changes].filter(Boolean).join(' · '):
      ['暂无共同立场群组',...changes].join(' · ');
-   d3.select('#stance-group-list').selectAll('button').data(stanceGroups,g=>g.id).join('button')
-     .attr('type','button').attr('class','stance-group-button')
-     .attr('aria-pressed',g=>String(g.id===focusGroupId))
-     .text(g=>`${groupLabel(g)} · ${g.members.length} 人`)
-     .on('click',(_,g)=>chooseGroup(g.id));
+   d3.selectAll('.stance-group-category').each(function(){
+     const layer=this.dataset.stanceLayer;
+     const mixedLabel=layer==='support'?'兼有怀疑':'兼有支持';
+     const entries=stanceGroups.flatMap(group=>{
+       const targets=group.reasons.filter(reason=>reason.layer===layer).map(reason=>`${seat(reason.target)}号`);
+       return targets.length?[{group,targets,mixed:targets.length<group.reasons.length}]:[];
+     });
+     const category=d3.select(this);
+     category.select('.stance-group-count').text(`${entries.length} 组`);
+     category.select('.stance-group-empty').property('hidden',entries.length>0)
+       .text(visible[layer]?'暂无群组':'图层已关闭');
+     category.select('.stance-group-list').selectAll('button').data(entries,d=>d.group.id).join('button')
+       .attr('type','button').attr('class','stance-group-button')
+       .attr('aria-pressed',({group})=>String(group.id===focusGroupId))
+       .attr('aria-label',({group})=>`${groupLabel(group)}，${group.members.length} 人`)
+       .text(({group,targets,mixed})=>`${targets.join('、')} · ${group.members.length} 人${mixed?' · '+mixedLabel:''}`)
+       .on('click',(_,d)=>chooseGroup(d.group.id,{scrollToEvidence:false}));
+   });
  }
  function keyActivate(event,fn){if(event.key==='Enter'||event.key===' '){event.preventDefault();fn();}}
  function curve(edge){
