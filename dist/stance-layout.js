@@ -5,7 +5,7 @@
   'use strict';
 
   const maxOffset = 220;
-  const spacing = {x: 138, y: 112};
+  const spacing = {x: 158, y: 130};
   const padding = 36;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
