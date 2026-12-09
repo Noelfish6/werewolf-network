@@ -42,7 +42,6 @@
      <label class="layer-control suspect"><input id="layer-suspect" type="checkbox" checked aria-label="显示怀疑关系"><span class="line-key"></span><span>怀疑</span><b id="suspect-count">0</b></label>
      <label class="layer-control vote"><input id="layer-vote" type="checkbox" checked aria-label="显示投票关系"><span class="line-key"></span><span id="vote-label">投票</span><b id="vote-count">0</b></label>
     </fieldset>
-    <button id="export-svg" class="icon-button" aria-label="下载当前网络图" title="下载 SVG 网络图"><svg class="icon"><use href="#i-download"/></svg></button>
    </div>
    <div class="graph-wrap"><svg id="network" viewBox="0 0 860 740" role="group" aria-label="12位玩家的有向关系网络，节点可用键盘选择"><title>狼人杀关系网络</title><desc id="network-description">玩家按座位号顺时针排列。选择玩家可以聚焦关系，选择连线可以查看原话。</desc></svg><div id="graph-empty" class="graph-empty" hidden><div class="graph-empty-line"><span class="graph-empty-title">当前没有可见连线</span></div><div class="graph-empty-line"><span class="graph-empty-hint">打开关系图层，或拖动时间线查看其他发言。</span></div></div></div>
    <div class="graph-footer"><span id="focus-summary">点击玩家聚焦，点击连线查看原话</span><button id="clear-focus" class="text-button" hidden>显示所有玩家</button></div>
@@ -74,8 +73,15 @@
   <div class="timeline-jumps" aria-label="警长竞选时间点"><button id="jump-campaign" class="text-button">警长竞选 <time>02:27</time></button><button id="jump-election" class="text-button">选警结果 <time>08:36</time></button></div>
   <div class="timeline-track"><svg id="activity" viewBox="0 0 1200 54" preserveAspectRatio="none" aria-hidden="true"></svg><input id="timeline" type="range" min="0" max="1" value="0" step="1" aria-label="逐条发言时间线"></div>
   <div class="timeline-bottom"><div class="transport"><button id="previous" class="icon-button" aria-label="上一段发言"><svg class="icon"><use href="#i-prev"/></svg></button><button id="play" class="play-button"><svg class="icon"><use href="#i-play"/></svg><span>播放</span></button><button id="next" class="icon-button" aria-label="下一段发言"><svg class="icon"><use href="#i-next"/></svg></button><div class="time-readout"><strong id="current-time">00:00</strong><span id="end-time">/ 53:40</span></div><label class="speed-label"><span class="sr-only">播放速度</span><select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div><div class="timeline-right"><button id="restart" class="text-button">从头播放</button><span class="keyboard-hint">空格 播放 / 暂停 · ← → 逐段</span></div></div>
+  <div class="replay-downloads" role="group" aria-label="回放数据下载">
+   <button id="download-replay" type="button" class="replay-download-button primary-action" title="下载整局公开回放的原话和各段新增连线"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载本局回放 CSV</button>
+   <button id="download-edges" type="button" class="replay-download-button" title="下载当前显示的连线"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载当前边表 CSV</button>
+  </div>
  </section>
- <footer class="page-footer"><span>AI 辅助首轮编码，保留原文以供核查。</span><button id="download-edges" class="text-button">导出当前边表</button><span>跨白天重置立场；访谈、回放、条件推演不计为明确边。</span></footer>
+ <footer class="page-footer">
+  <span>AI 辅助首轮编码，保留原文以供核查。</span>
+  <span>跨白天重置立场；访谈、回放、条件推演不计为明确边。</span>
+ </footer>
  </div>
  <section id="analysis-view" aria-labelledby="analysis-title" hidden>
   <header class="analysis-heading">
@@ -167,6 +173,6 @@
  <a href="https://d3js.org/getting-started" target="_blank" rel="noreferrer">使用 D3.js 构建</a>
  </div></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="vendor/d3.v7.min.js"></script><script src="data.js"></script><script src="campaign-events.js"></script><script src="catalog.js"></script><script src="engine.js"></script><script src="analysis-structure.js"></script><script src="analysis-changes.js"></script><script src="analysis-ballots.js"></script><script src="analysis-comparison.js"></script><script src="analysis-view.js"></script><script src="comparison-view.js"></script><script src="stance-groups.js"></script><script src="stance-layout.js"></script><script src="app.js"></script>
+<script src="vendor/d3.v7.min.js"></script><script src="data.js"></script><script src="campaign-events.js"></script><script src="catalog.js"></script><script src="engine.js"></script><script src="csv-export.js"></script><script src="analysis-structure.js"></script><script src="analysis-changes.js"></script><script src="analysis-ballots.js"></script><script src="analysis-comparison.js"></script><script src="analysis-view.js"></script><script src="comparison-view.js"></script><script src="stance-groups.js"></script><script src="stance-layout.js"></script><script src="app.js"></script>
 </body>
 </html>
