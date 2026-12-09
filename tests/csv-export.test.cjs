@@ -5,7 +5,7 @@ const {join}=require('node:path');
 const {runInNewContext}=require('node:vm');
 const E=require('../dist/engine.js');
 const {csvParse,csvParseRows}=require('../dist/vendor/d3.v7.min.js');
-const {formatRows,replayRows}=require('../dist/csv-export.js');
+const {formatRows,replayRows,edgeRows}=require('../dist/csv-export.js');
 
 const window={};
 for(const script of ['data.js','campaign-events.js','catalog.js']){
@@ -45,6 +45,19 @@ for(const {game_id,data} of window.NETWORK_GAMES){
     }
   });
 }
+
+test('game edge CSV includes every originating edge once, across all playback days',()=>{
+  const fields=['game_id','day','timestamp','source','target','layer','evidence_id','utterance_id','ballot_type'];
+  for(const {game_id,data} of window.NETWORK_GAMES){
+    const replay=csvParse(formatRows(replayRows(data)).slice(1));
+    const exported=csvParse(formatRows(edgeRows(data)).slice(1));
+    assert.deepEqual(exported.columns,fields);
+    const expected=replay.filter(row=>row.layer).map(row=>Object.fromEntries(fields.map(field=>[field,row[field]])));
+    assert.deepEqual(Array.from(exported),expected,game_id);
+    assert.equal(new Set(exported.map(row=>row.evidence_id)).size,exported.length,game_id);
+    assert.ok(new Set(exported.map(row=>row.day)).size>1,game_id);
+  }
+});
 
 test('CSV preserves speech punctuation and line breaks when opened as a table',()=>{
   const speech='一号说：“我同意”, "原话"\n第二行';

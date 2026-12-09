@@ -485,7 +485,7 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
   <div class="timeline-bottom"><div class="transport"><button id="previous" class="icon-button" aria-label="上一段发言"><svg class="icon"><use href="#i-prev"/></svg></button><button id="play" class="play-button"><svg class="icon"><use href="#i-play"/></svg><span>播放</span></button><button id="next" class="icon-button" aria-label="下一段发言"><svg class="icon"><use href="#i-next"/></svg></button><div class="time-readout"><strong id="current-time">00:00</strong><span id="end-time">/ 53:40</span></div><label class="speed-label"><span class="sr-only">播放速度</span><select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div><div class="timeline-right"><button id="restart" class="text-button">从头播放</button><span class="keyboard-hint">空格 播放 / 暂停 · ← → 逐段</span></div></div>
   <div class="replay-downloads" role="group" aria-label="回放数据下载">
    <button id="download-replay" type="button" class="replay-download-button primary-action" title="下载整局公开回放的原话和各段新增连线"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载本局回放 CSV</button>
-   <button id="download-edges" type="button" class="replay-download-button" title="下载当前显示的连线"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载当前边表 CSV</button>
+   <button id="download-edges" type="button" class="replay-download-button" title="按时间下载整局新增的支持、怀疑和投票连线"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载本局边表 CSV</button>
   </div>
  </section>
  <footer class="page-footer">
@@ -723,22 +723,28 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
     }).join(',')).join('\r\n');
   }
 
+  function* replaySegments(data,frames){
+    for(const [index,frame] of frames.entries()){
+      const state=engine.stateAt(data,frames,index);
+      const ballot=engine.displayBallot(state);
+      const edges=state.edges.filter(edge=>edge.utterance_id===frame.utterance_id&&(edge.layer!=='vote'||ballot));
+      yield {frame,day:state.day,ballot,edges};
+    }
+  }
+
   function replayRows(data,frames=engine.buildFrames(data)){
     const rows=[[...speechColumns,...edgeColumns]];
     const players=new Map(data.players.map(player=>[player.player_id,player]));
     const publicText=(text,frame)=>engine.quoteForDisplay(text,frame.utterance_id,false,data);
-    for(const [index,frame] of frames.entries()){
-      const state=engine.stateAt(data,frames,index);
+    for(const {frame,day,ballot,edges} of replaySegments(data,frames)){
       const speaker=players.get(frame.speaker_id);
       const speech=[
-        data.game_id??frame.game_id,data.title,state.day,frame.phase,frame.utterance_id,frame.utterance_order,
+        data.game_id??frame.game_id,data.title,day,frame.phase,frame.utterance_id,frame.utterance_order,
         frame.timestamp,frame.time_seconds,frame.speaker_id,speaker?.seat,speaker?.display_name,
         frame.speaker_kind,frame.source_line_start,publicText(frame.raw_text,frame)
       ];
-      const ballot=engine.displayBallot(state);
-      const newEdges=state.edges.filter(edge=>edge.utterance_id===frame.utterance_id&&(edge.layer!=='vote'||ballot));
-      if(!newEdges.length)rows.push([...speech,...Array(edgeColumns.length).fill('')]);
-      for(const edge of newEdges){
+      if(!edges.length)rows.push([...speech,...Array(edgeColumns.length).fill('')]);
+      for(const edge of edges){
         rows.push([
           ...speech,edge.layer,edge.layer==='vote'?ballot:'',
           edge.source,players.get(edge.source)?.display_name,edge.target,players.get(edge.target)?.display_name,
@@ -749,7 +755,18 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
     return rows;
   }
 
-  return {formatRows,replayRows};
+  function edgeRows(data,frames=engine.buildFrames(data)){
+    const rows=[['game_id','day','timestamp','source','target','layer','evidence_id','utterance_id','ballot_type']];
+    for(const {frame,day,ballot,edges} of replaySegments(data,frames)){
+      for(const edge of edges){
+        rows.push([data.game_id??frame.game_id,day,edge.timestamp,edge.source,edge.target,edge.layer,
+          edge.event.event_id??edge.event.vote_id,frame.utterance_id,edge.layer==='vote'?ballot:'']);
+      }
+    }
+    return rows;
+  }
+
+  return {formatRows,replayRows,edgeRows};
 });
 
 </script><script>
@@ -2888,8 +2905,9 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
  const dialog=$('#method-dialog');$('#method-button').addEventListener('click',()=>dialog.showModal());$('#close-method').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
  function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=el('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);}
  $('#download-edges').addEventListener('click',()=>{
-   const rows=[['game_id','day','timestamp','source','target','layer','evidence_id'],...graphDisplayEdges().filter(relevant).map(e=>[data.game_id||'H1',current.day,current.frame.timestamp,e.source,e.target,e.layer,e.event.event_id||e.event.vote_id])];
-   download(`${data.game_id||'H1'}_第${current.day}天_当前边表.csv`,window.CsvExport.formatRows(rows),'text/csv;charset=utf-8');toast('已下载当前可见关系');
+   const rows=window.CsvExport.edgeRows(data,frames);
+   download(`${data.game_id||'H1'}_本局边表.csv`,window.CsvExport.formatRows(rows),'text/csv;charset=utf-8');
+   toast('已下载本局边表');
  });
  $('#download-replay').addEventListener('click',()=>{
    const rows=window.CsvExport.replayRows(data,frames);
