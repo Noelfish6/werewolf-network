@@ -584,8 +584,9 @@
  const dialog=$('#method-dialog');$('#method-button').addEventListener('click',()=>dialog.showModal());$('#close-method').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
  function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=el('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);}
  $('#download-edges').addEventListener('click',()=>{
-   const rows=[['game_id','day','timestamp','source','target','layer','evidence_id'],...graphDisplayEdges().filter(relevant).map(e=>[data.game_id||'H1',current.day,current.frame.timestamp,e.source,e.target,e.layer,e.event.event_id||e.event.vote_id])];
-   download(`${data.game_id||'H1'}_第${current.day}天_当前边表.csv`,window.CsvExport.formatRows(rows),'text/csv;charset=utf-8');toast('已下载当前可见关系');
+   const rows=window.CsvExport.edgeRows(data,frames);
+   download(`${data.game_id||'H1'}_本局边表.csv`,window.CsvExport.formatRows(rows),'text/csv;charset=utf-8');
+   toast('已下载本局边表');
  });
  $('#download-replay').addEventListener('click',()=>{
    const rows=window.CsvExport.replayRows(data,frames);
