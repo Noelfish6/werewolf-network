@@ -29,7 +29,7 @@ THIS SOFTWARE.
 main{max-width:1640px;margin:auto;padding:0 40px 15px}.workspace{display:grid;grid-template-columns:minmax(0,1fr) 345px;border-bottom:1px solid var(--line)}.graph-section{min-width:0;padding:25px 28px 12px 0}.graph-heading{display:flex;justify-content:space-between;gap:15px;align-items:flex-start}.day-title{display:flex;align-items:center;gap:12px}.day-title h2{font-size:20px}.phase-label{font-size:11px;border:1px solid var(--line);padding:1px 7px;border-radius:4px;color:var(--muted)}#graph-caption{font-size:12px;color:var(--muted);margin-top:5px}.reveal-control{display:flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap;font-size:12px;padding-top:5px}.reveal-control input{accent-color:var(--primary);width:15px;height:15px}.graph-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}.layer-controls{display:flex;gap:22px;border:0;margin:0;padding:0;flex-wrap:wrap}.layer-control{display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer;color:var(--ink)}.layer-control input{margin:0;accent-color:currentColor;width:13px;height:13px}.support{--layer:var(--support)}.suspect{--layer:var(--suspect)}.vote{--layer:var(--vote)}.layer-control input,.line-key{color:var(--layer)}.line-key{width:24px;border-top:2px solid currentColor;position:relative}.line-key:after{content:"";position:absolute;right:-2px;top:-4px;border-left:5px solid currentColor;border-top:3px solid transparent;border-bottom:3px solid transparent}.suspect .line-key{border-top-style:dashed}.vote .line-key{border-top-style:dotted}.layer-control b{font-weight:500;font-variant-numeric:tabular-nums;color:var(--muted);min-width:14px}.icon-button{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;flex:none}.graph-wrap{position:relative;height:clamp(470px,59vh,680px);min-height:0}#network{width:100%;height:100%;display:block}.graph-empty{position:absolute;pointer-events:none;left:50%;top:52%;transform:translate(-50%,-50%);text-align:center;font-size:15px;width:max-content;max-width:calc(100% - 24px);background:transparent;padding:0}.graph-empty-line+.graph-empty-line{margin-top:4px}.graph-empty-title,.graph-empty-hint{background:var(--bg);padding:2px 6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}.graph-empty-hint{font-size:12px;color:var(--muted)}.graph-footer{display:flex;align-items:center;gap:12px;min-height:32px;color:var(--muted);font-size:11px}.text-button{font-size:12px;color:var(--primary);padding:4px 6px;border-radius:4px}.graph-footer .text-button{font-size:11px}
 .edge-visual{fill:none;stroke-linecap:round;pointer-events:none;transition:opacity 140ms}.edge-hit{fill:none;stroke:transparent;stroke-width:13;cursor:pointer}.edge-hit:focus{outline:none;stroke:var(--focus);stroke-opacity:.18}.node{cursor:pointer;outline:none}.node .seat-disc{fill:var(--bg);stroke:var(--line);stroke-width:1.5;transition:stroke 140ms}.node:hover .seat-disc,.node:focus-visible .seat-disc{stroke:var(--primary);stroke-width:3}.node.selected .seat-disc{fill:var(--subtle);stroke:var(--primary);stroke-width:3}.node .seat-number{fill:var(--ink);font-size:21px;font-weight:600;text-anchor:middle;dominant-baseline:central;pointer-events:none}.node.selected .seat-number{fill:var(--primary)}.node .player-name{font-size:14px;font-weight:500;fill:var(--ink);pointer-events:none}.node .role-label{font-size:10.5px;fill:var(--muted);pointer-events:none}.node.is-out .seat-disc{fill:var(--subtle);stroke:var(--line)}.node.is-out .seat-number,.node.is-out .player-name{fill:var(--dead)}.node.selected.is-out .seat-disc{stroke:var(--primary);stroke-width:2.5}.node.selected.is-out:not(.is-speaking) .seat-number{fill:var(--ink)}.out-mark{fill:var(--bg);stroke:var(--line)}.out-cross{stroke:var(--muted);stroke-width:1.4}.center-label{font-size:13px;fill:var(--muted);text-anchor:middle;pointer-events:none}.center-subtitle{font-size:11px;fill:var(--muted);text-anchor:middle;pointer-events:none}.orbit{fill:none;stroke:var(--line);stroke-dasharray:2 8;stroke-width:.7;pointer-events:none}
 .inspector{border-left:1px solid var(--line);padding:27px 0 0 24px;min-width:0;display:flex;flex-direction:column;max-height:calc(clamp(470px,59vh,680px) + 174px)}.inspector-heading{display:flex;align-items:center;justify-content:space-between;min-height:28px;margin-bottom:19px}.inspector-content{overflow:auto;min-height:0;padding-right:6px;padding-bottom:22px;scrollbar-width:thin}.speaker-card{display:flex;align-items:center;gap:11px;margin-bottom:15px}.mini-seat{display:flex;align-items:center;justify-content:center;flex:none;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;font-size:14px;font-weight:650;background:var(--surface)}.speaker-meta strong{font-size:14px;font-weight:600}.speaker-meta p{font-size:11px;color:var(--muted);margin-top:1px}.role-info{display:block;font-size:11px;color:var(--primary);font-weight:450;margin-top:2px}.quote{font-size:14px;line-height:1.9;padding:16px;background:var(--surface);border-radius:7px;white-space:pre-wrap;overflow-wrap:anywhere}.quote.compact{max-height:205px;overflow:auto;scrollbar-width:thin}.source-info{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:10px;margin-top:10px}.source-info .text-button{padding-left:0;font-size:11px}.section-label{display:flex;align-items:center;justify-content:space-between;margin:23px 0 9px;font-size:12px;font-weight:600}.section-label span{font-weight:450;font-size:11px;color:var(--muted)}.empty-note{font-size:12px;line-height:1.8;color:var(--muted);padding:9px 0}.evidence-list{display:flex;flex-direction:column;gap:0}.evidence-item{width:100%;text-align:left;border-bottom:1px solid var(--line);padding:10px 3px;border-radius:0}.evidence-item .edge-title{display:flex;align-items:center;gap:5px;font-size:12px}.edge-verb{font-size:11px;font-weight:600;color:var(--layer);margin:0 3px}.evidence-item small{display:block;color:var(--muted);font-size:11px;line-height:1.7;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.evidence-item time{margin-left:auto;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}.direction-symbol{color:var(--muted)}.edge-kind{font-size:11px;display:inline-flex;align-items:center;gap:6px;color:var(--layer);font-weight:600;margin-bottom:14px}.notice{font-size:11px;line-height:1.8;padding:10px 12px;margin-top:13px;background:var(--subtle);border-radius:5px;color:var(--muted)}.player-overview{font-size:12px;line-height:1.9;color:var(--muted);margin-top:8px}.inspector-caption{font-size:11px;color:var(--muted);line-height:1.8;margin-top:14px}.relation-total{font-size:11px;color:var(--muted);font-weight:450}.inspector-tabs{display:flex;gap:12px;border-bottom:1px solid var(--line);margin-bottom:15px}.inspector-tabs button{padding:6px 1px;font-size:12px}.inspector-tabs button.active{color:var(--primary);border-bottom:2px solid var(--primary)}
-.timeline-section{padding:19px 0 12px}.timeline-top{display:flex;justify-content:space-between;align-items:center;gap:16px}.timeline-label{display:flex;gap:14px;align-items:baseline}.timeline-label h2{font-size:13px}.timeline-label span{font-size:11px;color:var(--muted)}.snapshot-controls{display:flex;align-items:center;gap:5px}.snapshot-controls>span{font-size:11px;color:var(--muted);margin-right:7px}.day-button{padding:4px 10px;border-radius:5px;font-size:11px;border:1px solid transparent}.day-button.active{background:var(--subtle);color:var(--primary);border-color:var(--line)}.timeline-track{padding:9px 7px 0}#activity{display:block;width:100%;height:45px;cursor:pointer}#timeline{display:block;width:100%;margin:0;height:14px;accent-color:var(--primary);cursor:pointer}.timeline-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:15px}.transport{display:flex;align-items:center;gap:7px}.play-button{padding:7px 13px;display:inline-flex;align-items:center;gap:6px;color:var(--white);background:var(--primary);border-radius:6px;font-size:12px;min-width:79px}.play-button:hover:not(:disabled){background:oklch(.38 .14 260)}.play-button .icon{width:16px;height:16px}.time-readout{display:flex;align-items:baseline;gap:6px;margin-left:13px;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}.time-readout strong{font-size:15px;font-weight:650}.time-readout span{color:var(--muted)}select{border:1px solid var(--line);border-radius:5px;color:var(--muted);background:var(--bg);padding:3px 5px;font-size:11px}.speed-label{margin-left:9px}.timeline-right{display:flex;gap:15px;align-items:center}.keyboard-hint{font-size:10px;color:var(--muted)}.page-footer{border-top:1px solid var(--line);padding:12px 0 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:10px}.page-footer .text-button{font-size:10px;padding:1px 4px}.page-footer>span:last-child{margin-left:auto}
+.timeline-section{padding:19px 0 12px}.timeline-top{display:flex;justify-content:space-between;align-items:center;gap:16px}.timeline-label{display:flex;gap:14px;align-items:baseline}.timeline-label h2{font-size:13px}.timeline-label span{font-size:11px;color:var(--muted)}.snapshot-controls{display:flex;align-items:center;gap:5px}.snapshot-controls>span{font-size:11px;color:var(--muted);margin-right:7px}.day-button{padding:4px 10px;border-radius:5px;font-size:11px;border:1px solid transparent}.day-button.active{background:var(--subtle);color:var(--primary);border-color:var(--line)}.timeline-track{padding:9px 7px 0}#activity{display:block;width:100%;height:45px;cursor:pointer}#timeline{display:block;width:100%;margin:0;height:14px;accent-color:var(--primary);cursor:pointer}.timeline-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:15px}.transport{display:flex;align-items:center;gap:7px}.play-button{padding:7px 13px;display:inline-flex;align-items:center;gap:6px;color:var(--white);background:var(--primary);border-radius:6px;font-size:12px;min-width:79px}.play-button:hover:not(:disabled){background:oklch(.38 .14 260)}.play-button .icon{width:16px;height:16px}.time-readout{display:flex;align-items:baseline;gap:6px;margin-left:13px;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}.time-readout strong{font-size:15px;font-weight:650}.time-readout span{color:var(--muted)}select{border:1px solid var(--line);border-radius:5px;color:var(--muted);background:var(--bg);padding:3px 5px;font-size:11px}.speed-label{margin-left:9px}.timeline-right{display:flex;gap:15px;align-items:center}.keyboard-hint{font-size:10px;color:var(--muted)}.page-footer{border-top:1px solid var(--line);padding:12px 0 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:10px}.page-footer>span:last-child{margin-left:auto}
 dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:610px;width:calc(100% - 30px);color:var(--ink);background:var(--bg)}dialog::backdrop{background:oklch(.18 .02 260 / .35)}.dialog-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}.method-content p{font-size:13px;color:var(--muted);line-height:1.9;margin-bottom:16px}.method-content strong{color:var(--ink);font-weight:600}.method-content a{color:var(--primary);font-size:12px}.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--white);font-size:12px;padding:9px 17px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity 150ms;z-index:10}.toast.visible{opacity:1}
 @media(min-width:1550px){.inspector{padding-left:30px}.workspace{grid-template-columns:minmax(0,1fr) 370px}.graph-section{padding-right:35px}}
 @media(max-width:1100px){.site-header{padding:20px 23px}main{padding:0 23px 15px}.workspace{grid-template-columns:minmax(0,1fr) 300px}.graph-section{padding-right:18px}.inspector{padding-left:18px}.layer-controls{gap:12px}.graph-wrap{height:490px}.keyboard-hint{display:none}.header-meta{gap:9px}.page-footer>span:last-child{margin-left:0}}
@@ -82,7 +82,8 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
   gap: 9px 12px;
 }
 #analysis-view select,
-.analysis-button {
+.analysis-button,
+.replay-download-button {
   padding: 5px 9px;
   border: 1px solid var(--line);
   border-radius: 5px;
@@ -93,8 +94,24 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
 }
 #analysis-view label { color: var(--muted); font-size: 12px; }
 #analysis-view label select { margin-left: 4px; }
-.analysis-button.primary-action { color: var(--white); border-color: var(--primary); background: var(--primary); }
-.analysis-button.primary-action:hover { color: var(--primary); background: var(--surface); }
+.replay-downloads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.replay-download-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 7px 12px;
+  border-color: var(--primary);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 650;
+}
+.replay-download-button .icon { width: 16px; height: 16px; }
+.replay-download-button:hover { background: var(--subtle); }
+.analysis-button.primary-action,
+.replay-download-button.primary-action { color: var(--white); border-color: var(--primary); background: var(--primary); }
+.analysis-button.primary-action:hover,
+.replay-download-button.primary-action:hover { color: var(--primary); background: var(--surface); }
 .analysis-trend-section { border-block: 1px solid var(--line); padding: 14px 0 18px; }
 .analysis-section-heading { justify-content: space-between; margin-bottom: 10px; }
 .analysis-section-heading h3 { font-size: 16px; }
@@ -435,7 +452,6 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
      <label class="layer-control suspect"><input id="layer-suspect" type="checkbox" checked aria-label="显示怀疑关系"><span class="line-key"></span><span>怀疑</span><b id="suspect-count">0</b></label>
      <label class="layer-control vote"><input id="layer-vote" type="checkbox" checked aria-label="显示投票关系"><span class="line-key"></span><span id="vote-label">投票</span><b id="vote-count">0</b></label>
     </fieldset>
-    <button id="export-svg" class="icon-button" aria-label="下载当前网络图" title="下载 SVG 网络图"><svg class="icon"><use href="#i-download"/></svg></button>
    </div>
    <div class="graph-wrap"><svg id="network" viewBox="0 0 860 740" role="group" aria-label="12位玩家的有向关系网络，节点可用键盘选择"><title>狼人杀关系网络</title><desc id="network-description">玩家按座位号顺时针排列。选择玩家可以聚焦关系，选择连线可以查看原话。</desc></svg><div id="graph-empty" class="graph-empty" hidden><div class="graph-empty-line"><span class="graph-empty-title">当前没有可见连线</span></div><div class="graph-empty-line"><span class="graph-empty-hint">打开关系图层，或拖动时间线查看其他发言。</span></div></div></div>
    <div class="graph-footer"><span id="focus-summary">点击玩家聚焦，点击连线查看原话</span><button id="clear-focus" class="text-button" hidden>显示所有玩家</button></div>
@@ -467,8 +483,15 @@ dialog{border:1px solid var(--line);border-radius:12px;padding:27px;max-width:61
   <div class="timeline-jumps" aria-label="警长竞选时间点"><button id="jump-campaign" class="text-button">警长竞选 <time>02:27</time></button><button id="jump-election" class="text-button">选警结果 <time>08:36</time></button></div>
   <div class="timeline-track"><svg id="activity" viewBox="0 0 1200 54" preserveAspectRatio="none" aria-hidden="true"></svg><input id="timeline" type="range" min="0" max="1" value="0" step="1" aria-label="逐条发言时间线"></div>
   <div class="timeline-bottom"><div class="transport"><button id="previous" class="icon-button" aria-label="上一段发言"><svg class="icon"><use href="#i-prev"/></svg></button><button id="play" class="play-button"><svg class="icon"><use href="#i-play"/></svg><span>播放</span></button><button id="next" class="icon-button" aria-label="下一段发言"><svg class="icon"><use href="#i-next"/></svg></button><div class="time-readout"><strong id="current-time">00:00</strong><span id="end-time">/ 53:40</span></div><label class="speed-label"><span class="sr-only">播放速度</span><select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div><div class="timeline-right"><button id="restart" class="text-button">从头播放</button><span class="keyboard-hint">空格 播放 / 暂停 · ← → 逐段</span></div></div>
+  <div class="replay-downloads" role="group" aria-label="回放数据下载">
+   <button id="download-replay" type="button" class="replay-download-button primary-action" title="下载整局公开回放的原话和各段新增连线"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载本局回放 CSV</button>
+   <button id="download-edges" type="button" class="replay-download-button" title="下载当前显示的连线"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载当前边表 CSV</button>
+  </div>
  </section>
- <footer class="page-footer"><span>AI 辅助首轮编码，保留原文以供核查。</span><button id="download-edges" class="text-button">导出当前边表</button><span>跨白天重置立场；访谈、回放、条件推演不计为明确边。</span></footer>
+ <footer class="page-footer">
+  <span>AI 辅助首轮编码，保留原文以供核查。</span>
+  <span>跨白天重置立场；访谈、回放、条件推演不计为明确边。</span>
+ </footer>
  </div>
  <section id="analysis-view" aria-labelledby="analysis-title" hidden>
   <header class="analysis-heading">
@@ -656,6 +679,10 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
       votes:data.votes.filter(v=>v.ballot_type==='sheriff'&&observed(v)),registration:registration||null,elected:elected||null,withdrawals,nomination};
     return {frame,index,day,edges,out,alive,ballot,notices,latest,election};
   }
+  function displayBallot(state){
+    if(state.ballot==='sheriff'&&state.frame.utterance_id!==state.election.elected?.utterance_id)return '';
+    return state.ballot;
+  }
   function roleLabel(player,reveal){
     if(!reveal)return '';
     const labels={seer:'预言家',witch:'女巫',hunter:'猎人',idiot:'白痴',guard:'守卫',white_wolf_king:'白狼王',werewolf:'狼人',villager:'平民'};
@@ -672,7 +699,57 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
     const boundary=text.indexOf(starts);
     return boundary<0?text:text.slice(0,boundary).trim()+'\n\n〔赛后解说已隐藏，开启赛后视角查看。〕';
   }
-  return {buildFrames,snapshotIndex,stateAt,roleLabel,quoteForDisplay};
+  return {buildFrames,snapshotIndex,stateAt,displayBallot,roleLabel,quoteForDisplay};
+});
+
+</script><script>
+(function(root,factory){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'));
+  else root.CsvExport=factory(root.NetworkEngine);
+})(typeof globalThis!=='undefined'?globalThis:this,function(engine){
+  'use strict';
+
+  const speechColumns=[
+    'game_id','game_title','day','phase','utterance_id','utterance_order','timestamp','time_seconds',
+    'speaker_id','speaker_seat','speaker_name','speaker_kind','source_line_start','raw_text'
+  ];
+  const edgeColumns=['layer','ballot_type','source','source_name','target','target_name','evidence_id','evidence_quote'];
+
+  function formatRows(rows){
+    return '\uFEFF'+rows.map(row=>row.map(value=>{
+      let text=String(value??'');
+      if(typeof value==='string'&&/^\s*[=+@-]/.test(text))text="'"+text;
+      return '"'+text.replaceAll('"','""')+'"';
+    }).join(',')).join('\r\n');
+  }
+
+  function replayRows(data,frames=engine.buildFrames(data)){
+    const rows=[[...speechColumns,...edgeColumns]];
+    const players=new Map(data.players.map(player=>[player.player_id,player]));
+    const publicText=(text,frame)=>engine.quoteForDisplay(text,frame.utterance_id,false,data);
+    for(const [index,frame] of frames.entries()){
+      const state=engine.stateAt(data,frames,index);
+      const speaker=players.get(frame.speaker_id);
+      const speech=[
+        data.game_id??frame.game_id,data.title,state.day,frame.phase,frame.utterance_id,frame.utterance_order,
+        frame.timestamp,frame.time_seconds,frame.speaker_id,speaker?.seat,speaker?.display_name,
+        frame.speaker_kind,frame.source_line_start,publicText(frame.raw_text,frame)
+      ];
+      const ballot=engine.displayBallot(state);
+      const newEdges=state.edges.filter(edge=>edge.utterance_id===frame.utterance_id&&(edge.layer!=='vote'||ballot));
+      if(!newEdges.length)rows.push([...speech,...Array(edgeColumns.length).fill('')]);
+      for(const edge of newEdges){
+        rows.push([
+          ...speech,edge.layer,edge.layer==='vote'?ballot:'',
+          edge.source,players.get(edge.source)?.display_name,edge.target,players.get(edge.target)?.display_name,
+          edge.event.event_id??edge.event.vote_id,publicText(edge.quote,frame)
+        ]);
+      }
+    }
+    return rows;
+  }
+
+  return {formatRows,replayRows};
 });
 
 </script><script>
@@ -1258,14 +1335,6 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
     return wrap;
   }
 
-  function csv(rows) {
-    return '\uFEFF' + rows.map(row => row.map(value => {
-      let text = String(value ?? '');
-      if (typeof value === 'string' && /^\s*[=+@-]/.test(text)) text = "'" + text;
-      return '"' + text.replaceAll('"', '""') + '"';
-    }).join(',')).join('\r\n');
-  }
-
   function create({onDay, onReplay, download, toast}) {
     const daySelect = $('#analysis-day');
     const exportType = $('#analysis-export-type');
@@ -1716,7 +1785,7 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
       const table = rows();
       const width = table[0].length;
       const padded = table.map(row => [...row, ...Array(Math.max(0, width - row.length)).fill('')]);
-      download(data.game_id + '_' + label + '.csv', csv(padded), 'text/csv;charset=utf-8');
+      download(data.game_id + '_' + label + '.csv', window.CsvExport.formatRows(padded), 'text/csv;charset=utf-8');
       toast('已导出本局' + label);
     });
     daySelect.addEventListener('change', () => selectDay(Number(daySelect.value), true));
@@ -2295,8 +2364,7 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
    return current.edges.filter(edge=>visible[edge.layer]&&(edge.layer!=='vote'||ballot));
  }
  function frameBallot(){
-   if(current.ballot==='sheriff'&&current.frame.utterance_id!==current.election.elected?.utterance_id)return '';
-   return current.ballot;
+   return E.displayBallot(current);
  }
  function relevant(edge){return !focus||edge.source===focus||edge.target===focus;}
  function choosePlayer(id){focusGroupId=null;selectedEdge=null;focus=focus===id?null:id;render();}
@@ -2819,16 +2887,14 @@ window.NETWORK_GAMES[0].data={...window.NETWORK_DATA,game_id:"H1",title:"第一�
  });
  const dialog=$('#method-dialog');$('#method-button').addEventListener('click',()=>dialog.showModal());$('#close-method').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
  function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=el('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);}
- $('#export-svg').addEventListener('click',()=>{
-   const clone=svg.node().cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','860');clone.setAttribute('height','740');
-   const style=document.createElementNS('http://www.w3.org/2000/svg','style');
-   style.textContent=':root{'+Array.from(['--bg','--ink','--muted','--primary','--support','--suspect','--vote','--line','--subtle','--dead','--white','--focus']).map(k=>k+':'+getComputedStyle(document.documentElement).getPropertyValue(k)+';').join('')+'}'+Array.from(document.styleSheets).flatMap(s=>{try{return Array.from(s.cssRules).map(r=>r.cssText);}catch{return[];}}).join('\n');
-   clone.insertBefore(style,clone.firstChild);clone.querySelectorAll('.edge[display="none"], .edge-hit').forEach(p=>p.remove());
-   download(`${data.game_id||'H1'}_第${current.day}天_${current.frame.timestamp.replaceAll(':','-')}.svg`,new XMLSerializer().serializeToString(clone),'image/svg+xml;charset=utf-8');toast('已下载当前网络图');
- });
  $('#download-edges').addEventListener('click',()=>{
    const rows=[['game_id','day','timestamp','source','target','layer','evidence_id'],...graphDisplayEdges().filter(relevant).map(e=>[data.game_id||'H1',current.day,current.frame.timestamp,e.source,e.target,e.layer,e.event.event_id||e.event.vote_id])];
-   download(`${data.game_id||'H1'}_第${current.day}天_当前边表.csv`,'\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8');toast('已下载当前可见关系');
+   download(`${data.game_id||'H1'}_第${current.day}天_当前边表.csv`,window.CsvExport.formatRows(rows),'text/csv;charset=utf-8');toast('已下载当前可见关系');
+ });
+ $('#download-replay').addEventListener('click',()=>{
+   const rows=window.CsvExport.replayRows(data,frames);
+   download(`${data.game_id||'H1'}_发言与关系.csv`,window.CsvExport.formatRows(rows),'text/csv;charset=utf-8');
+   toast('已下载本局发言与关系');
  });
  const selector=$('#game-select');
  for(const game of games){const option=el('option','',game.title);option.value=game.game_id;selector.append(option);}

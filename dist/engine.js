@@ -68,6 +68,10 @@
       votes:data.votes.filter(v=>v.ballot_type==='sheriff'&&observed(v)),registration:registration||null,elected:elected||null,withdrawals,nomination};
     return {frame,index,day,edges,out,alive,ballot,notices,latest,election};
   }
+  function displayBallot(state){
+    if(state.ballot==='sheriff'&&state.frame.utterance_id!==state.election.elected?.utterance_id)return '';
+    return state.ballot;
+  }
   function roleLabel(player,reveal){
     if(!reveal)return '';
     const labels={seer:'预言家',witch:'女巫',hunter:'猎人',idiot:'白痴',guard:'守卫',white_wolf_king:'白狼王',werewolf:'狼人',villager:'平民'};
@@ -84,5 +88,5 @@
     const boundary=text.indexOf(starts);
     return boundary<0?text:text.slice(0,boundary).trim()+'\n\n〔赛后解说已隐藏，开启赛后视角查看。〕';
   }
-  return {buildFrames,snapshotIndex,stateAt,roleLabel,quoteForDisplay};
+  return {buildFrames,snapshotIndex,stateAt,displayBallot,roleLabel,quoteForDisplay};
 });

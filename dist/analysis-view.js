@@ -78,14 +78,6 @@
     return wrap;
   }
 
-  function csv(rows) {
-    return '\uFEFF' + rows.map(row => row.map(value => {
-      let text = String(value ?? '');
-      if (typeof value === 'string' && /^\s*[=+@-]/.test(text)) text = "'" + text;
-      return '"' + text.replaceAll('"', '""') + '"';
-    }).join(',')).join('\r\n');
-  }
-
   function create({onDay, onReplay, download, toast}) {
     const daySelect = $('#analysis-day');
     const exportType = $('#analysis-export-type');
@@ -536,7 +528,7 @@
       const table = rows();
       const width = table[0].length;
       const padded = table.map(row => [...row, ...Array(Math.max(0, width - row.length)).fill('')]);
-      download(data.game_id + '_' + label + '.csv', csv(padded), 'text/csv;charset=utf-8');
+      download(data.game_id + '_' + label + '.csv', window.CsvExport.formatRows(padded), 'text/csv;charset=utf-8');
       toast('已导出本局' + label);
     });
     daySelect.addEventListener('change', () => selectDay(Number(daySelect.value), true));

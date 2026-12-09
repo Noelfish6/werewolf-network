@@ -60,8 +60,7 @@
    return current.edges.filter(edge=>visible[edge.layer]&&(edge.layer!=='vote'||ballot));
  }
  function frameBallot(){
-   if(current.ballot==='sheriff'&&current.frame.utterance_id!==current.election.elected?.utterance_id)return '';
-   return current.ballot;
+   return E.displayBallot(current);
  }
  function relevant(edge){return !focus||edge.source===focus||edge.target===focus;}
  function choosePlayer(id){focusGroupId=null;selectedEdge=null;focus=focus===id?null:id;render();}
@@ -584,16 +583,14 @@
  });
  const dialog=$('#method-dialog');$('#method-button').addEventListener('click',()=>dialog.showModal());$('#close-method').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
  function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=el('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);}
- $('#export-svg').addEventListener('click',()=>{
-   const clone=svg.node().cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','860');clone.setAttribute('height','740');
-   const style=document.createElementNS('http://www.w3.org/2000/svg','style');
-   style.textContent=':root{'+Array.from(['--bg','--ink','--muted','--primary','--support','--suspect','--vote','--line','--subtle','--dead','--white','--focus']).map(k=>k+':'+getComputedStyle(document.documentElement).getPropertyValue(k)+';').join('')+'}'+Array.from(document.styleSheets).flatMap(s=>{try{return Array.from(s.cssRules).map(r=>r.cssText);}catch{return[];}}).join('\n');
-   clone.insertBefore(style,clone.firstChild);clone.querySelectorAll('.edge[display="none"], .edge-hit').forEach(p=>p.remove());
-   download(`${data.game_id||'H1'}_第${current.day}天_${current.frame.timestamp.replaceAll(':','-')}.svg`,new XMLSerializer().serializeToString(clone),'image/svg+xml;charset=utf-8');toast('已下载当前网络图');
- });
  $('#download-edges').addEventListener('click',()=>{
    const rows=[['game_id','day','timestamp','source','target','layer','evidence_id'],...graphDisplayEdges().filter(relevant).map(e=>[data.game_id||'H1',current.day,current.frame.timestamp,e.source,e.target,e.layer,e.event.event_id||e.event.vote_id])];
-   download(`${data.game_id||'H1'}_第${current.day}天_当前边表.csv`,'\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8');toast('已下载当前可见关系');
+   download(`${data.game_id||'H1'}_第${current.day}天_当前边表.csv`,window.CsvExport.formatRows(rows),'text/csv;charset=utf-8');toast('已下载当前可见关系');
+ });
+ $('#download-replay').addEventListener('click',()=>{
+   const rows=window.CsvExport.replayRows(data,frames);
+   download(`${data.game_id||'H1'}_发言与关系.csv`,window.CsvExport.formatRows(rows),'text/csv;charset=utf-8');
+   toast('已下载本局发言与关系');
  });
  const selector=$('#game-select');
  for(const game of games){const option=el('option','',game.title);option.value=game.game_id;selector.append(option);}
