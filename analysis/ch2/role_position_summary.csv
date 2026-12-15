@@ -1,0 +1,12 @@
+﻿group_by,group,players,in_S_rate,in_D_rate,out_S_rate,out_D_rate
+true_camp,good,32,0.137,0.143,0.13,0.166
+true_camp,wolf,16,0.112,0.211,0.126,0.162
+true_role,guard,2,0.159,0.159,0.109,0.217
+true_role,hunter,3,0.218,0.128,0.122,0.203
+true_role,idiot,2,0.245,0.041,0.062,0.188
+true_role,seer,4,0.268,0.357,0.1,0.267
+true_role,unknown,8,0.094,0.151,0.18,0.173
+true_role,villager,14,0.066,0.132,0.124,0.131
+true_role,werewolf,10,0.129,0.201,0.118,0.156
+true_role,white_wolf_king,1,0.167,0.5,0.091,0.273
+true_role,witch,4,0.167,0.167,0.196,0.098
