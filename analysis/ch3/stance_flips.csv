@@ -1,0 +1,6 @@
+﻿game,day,utterance_id,timestamp,source_seat,target_seat,change,source_camp,target_camp,last_key_event,quote
+H1,1,H1-U032,17:49,8,1,suspect→support,good,good,16:10 role_claim good,1 号发我金水我是接受的。我觉得他应该是他的言语，包括是他的验人，我觉得是非常符合逻辑的
+H1,1,H1-U044,25:25,11,8,suspect→support,wolf,good,17:49 role_claim hunter,8 号认一个猎人，我是可以接受的
+H3,1,H3-U022,11:38,4,8,support→suspect,good,good,07:28 role_claim villager,我目前认为的 4 狼可能比较唐突，因为我这是前置位。 3 号、 8 号、 9 号、 10 号。
+H3,1,H3-U035,21:47,10,8,suspect→support,good,good,20:41 save_claim 首夜银水/自述解药救4,PDD 这个发言也是好人发言
+H6,1,H6-U034,19:02,1,7,support→suspect,good,wolf,17:07 save_claim 1号称9号第一晚自守挡刀,7 号要撕， 5 号要撕， 2 号要撕，这三个里边我不知道，目前怀疑的
